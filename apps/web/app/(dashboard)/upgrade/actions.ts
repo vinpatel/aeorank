@@ -2,8 +2,10 @@
 
 import {
 	type PaidPlanSlug,
+	billingPortalReturnUrl,
 	checkoutReturnUrls,
 	getStripePriceIdForPaidPlan,
+	hasLivePaidSubscription,
 	paidPlanToInternalKey,
 	parsePaidPlanSlug,
 } from "@/lib/checkout-plan";
@@ -42,9 +44,15 @@ export async function createCheckoutSession(planSlug: string): Promise<{ url: st
 
 	const { data: existingSubscription } = await supabase
 		.from("subscriptions")
-		.select("stripe_customer_id")
+		.select("stripe_customer_id, plan, status")
 		.eq("user_id", userId)
 		.maybeSingle();
+
+	// A second Checkout would create a second subscription (double billing).
+	// Plan changes and cancellation go through the Stripe customer portal.
+	if (hasLivePaidSubscription(existingSubscription)) {
+		throw new Error("You already have a paid plan. Use Manage billing to change or cancel it.");
+	}
 
 	let customerId = existingSubscription?.stripe_customer_id as string | undefined;
 
@@ -85,6 +93,37 @@ export async function createCheckoutSession(planSlug: string): Promise<{ url: st
 	if (!session.url) {
 		throw new Error("Stripe did not return a checkout URL");
 	}
+
+	return { url: session.url };
+}
+
+/**
+ * Opens a Stripe customer portal session so a subscriber can update their
+ * payment method, see invoices, switch between Pro and Agency, or cancel.
+ * Portal features are configured in the Stripe Dashboard (see PRODUCTION_BILLING.md).
+ */
+export async function createBillingPortalSession(): Promise<{ url: string }> {
+	const { userId } = await auth();
+	if (!userId) {
+		throw new Error("Not authenticated");
+	}
+
+	const supabase = createServiceSupabaseClient();
+	const { data: subscription } = await supabase
+		.from("subscriptions")
+		.select("stripe_customer_id")
+		.eq("user_id", userId)
+		.maybeSingle();
+
+	const customer = subscription?.stripe_customer_id as string | undefined;
+	if (!customer) {
+		throw new Error("No billing account found. Choose a plan to get started.");
+	}
+
+	const session = await getStripeClient().billingPortal.sessions.create({
+		customer,
+		return_url: billingPortalReturnUrl(),
+	});
 
 	return { url: session.url };
 }

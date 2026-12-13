@@ -43,6 +43,17 @@ jobs:
       - name: Pull Vercel environment
         run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
 
+      - name: Production billing readiness
+        # Report only: never blocks the deploy and never prints a value.
+        continue-on-error: true
+        run: |
+          ENV_FILE=.vercel/.env.production.local
+          if [ -f "$ENV_FILE" ]; then
+            node apps/web/scripts/check-prod-env.mjs "$ENV_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Production billing readiness: $ENV_FILE not found after vercel pull; check skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build for production
         run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
 

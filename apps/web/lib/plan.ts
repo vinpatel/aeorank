@@ -45,6 +45,33 @@ export async function getCurrentPlan(): Promise<PlanKey> {
 	return "free";
 }
 
+export interface SubscriptionRow {
+	plan: string | null;
+	status: string | null;
+	stripe_customer_id: string | null;
+}
+
+/**
+ * Raw subscription row for billing UI. Unlike getCurrentPlan(), this keeps
+ * past_due subscriptions visible so the user can fix their payment method.
+ * Returns null when signed out, when there is no row, or when Supabase is
+ * not configured.
+ */
+export async function getSubscriptionRow(userId: string | null): Promise<SubscriptionRow | null> {
+	if (!userId) return null;
+	try {
+		const supabase = createServiceSupabaseClient();
+		const { data } = await supabase
+			.from("subscriptions")
+			.select("plan, status, stripe_customer_id")
+			.eq("user_id", userId)
+			.maybeSingle();
+		return (data as SubscriptionRow | null) ?? null;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Count how many sites a user currently has.
  */

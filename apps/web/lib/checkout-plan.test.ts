@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	CANONICAL_CHECKOUT_PATH,
 	afterAuthPath,
+	billingPortalReturnUrl,
 	checkoutAliasRedirects,
 	checkoutReturnUrls,
 	getStripePriceIdForPaidPlan,
+	hasLivePaidSubscription,
 	internalKeyToPaidSlug,
 	normalizeSubscriptionPlan,
 	paidPlanToInternalKey,
@@ -118,5 +120,44 @@ describe("checkout alias redirects", () => {
 			"/settings/billing",
 		]);
 		expect(redirects.every((r) => r.permanent === false)).toBe(true);
+	});
+});
+
+describe("billingPortalReturnUrl", () => {
+	it("returns to /upgrade on the configured app URL", () => {
+		process.env.NEXT_PUBLIC_APP_URL = "https://app.aeorank.dev/";
+		expect(billingPortalReturnUrl()).toBe("https://app.aeorank.dev/upgrade");
+	});
+
+	it("falls back to localhost when the app URL is unset", () => {
+		expect(billingPortalReturnUrl()).toBe(`http://localhost:3000${CANONICAL_CHECKOUT_PATH}`);
+	});
+});
+
+describe("hasLivePaidSubscription", () => {
+	it("is true for active, trialing and past_due paid plans", () => {
+		for (const status of ["active", "trialing", "past_due"]) {
+			expect(hasLivePaidSubscription({ plan: "pro", status })).toBe(true);
+			expect(hasLivePaidSubscription({ plan: "api", status })).toBe(true);
+			expect(hasLivePaidSubscription({ plan: "agency", status })).toBe(true);
+		}
+	});
+
+	it("is false for ended or not-yet-started subscriptions", () => {
+		for (const status of ["canceled", "incomplete", "incomplete_expired", "unpaid", "paused"]) {
+			expect(hasLivePaidSubscription({ plan: "pro", status })).toBe(false);
+		}
+	});
+
+	it("is false for the free plan whatever the status", () => {
+		expect(hasLivePaidSubscription({ plan: "free", status: "active" })).toBe(false);
+		expect(hasLivePaidSubscription({ plan: null, status: "active" })).toBe(false);
+		expect(hasLivePaidSubscription({ plan: "enterprise", status: "active" })).toBe(false);
+	});
+
+	it("is false when there is no row or no status", () => {
+		expect(hasLivePaidSubscription(null)).toBe(false);
+		expect(hasLivePaidSubscription(undefined)).toBe(false);
+		expect(hasLivePaidSubscription({ plan: "pro", status: null })).toBe(false);
 	});
 });
