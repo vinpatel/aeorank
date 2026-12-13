@@ -1,11 +1,14 @@
 import { CheckoutButton } from "@/components/CheckoutButton";
+import { ManageBillingButton } from "@/components/ManageBillingButton";
 import {
 	type PaidPlanSlug,
 	getStripePriceIdForPaidPlan,
+	hasLivePaidSubscription,
 	internalKeyToPaidSlug,
+	normalizeSubscriptionPlan,
 	parsePaidPlanSlug,
 } from "@/lib/checkout-plan";
-import { getCurrentPlan } from "@/lib/plan";
+import { getCurrentPlan, getSubscriptionRow } from "@/lib/plan";
 import { PLANS } from "@/lib/stripe";
 import { auth } from "@clerk/nextjs/server";
 
@@ -25,6 +28,17 @@ export default async function UpgradePage({
 	const { userId } = await auth();
 	const currentPlan = await getCurrentPlan();
 	const currentPaidSlug = internalKeyToPaidSlug(currentPlan);
+
+	// Billing state comes from the Stripe-backed row, not getCurrentPlan():
+	// a past_due subscriber is "free" for quotas but still has a subscription
+	// (and must not be sent to a second Checkout).
+	const subscription = await getSubscriptionRow(userId);
+	const hasPortal =
+		hasLivePaidSubscription(subscription) && Boolean(subscription?.stripe_customer_id);
+	const billedPaidSlug = hasPortal
+		? internalKeyToPaidSlug(normalizeSubscriptionPlan(subscription?.plan))
+		: null;
+	const isPastDue = hasPortal && subscription?.status === "past_due";
 
 	const proPriceId = getStripePriceIdForPaidPlan("pro");
 	const agencyPriceId = getStripePriceIdForPaidPlan("agency");
@@ -93,7 +107,8 @@ export default async function UpgradePage({
 					Plans & Pricing
 				</h1>
 				<p style={{ color: "var(--text-secondary)", margin: 0, fontSize: "15px" }}>
-					Choose the plan that fits your AEO workflow. Same 12 dimensions and 8 files on every plan. Pro is $29/mo. Agency is $99/mo.
+					Choose the plan that fits your AEO workflow. Same 12 dimensions and 8 files on every plan.
+					Pro is $29/mo. Agency is $99/mo.
 				</p>
 			</div>
 
@@ -109,6 +124,21 @@ export default async function UpgradePage({
 					}}
 				>
 					Payment received. Your plan will update as soon as Stripe confirms the subscription.
+				</p>
+			)}
+			{isPastDue && billedPaidSlug && (
+				<p
+					className="text-sm"
+					style={{
+						marginBottom: "20px",
+						padding: "12px 14px",
+						borderRadius: "8px",
+						background: "var(--warn-fog)",
+						color: "var(--warn)",
+					}}
+				>
+					Your last payment for {billedPaidSlug === "pro" ? PLANS.pro.name : PLANS.api.name} did not
+					go through. Use Manage billing to update your payment method.
 				</p>
 			)}
 			{checkoutState === "canceled" && (
@@ -244,7 +274,11 @@ export default async function UpgradePage({
 							</ul>
 
 							<div>
-								{isCurrent ? (
+								{tier.slug !== "free" && hasPortal && billedPaidSlug === tier.slug ? (
+									<ManageBillingButton label="Manage billing" />
+								) : tier.slug !== "free" && hasPortal ? (
+									<ManageBillingButton label={`Switch to ${tier.name}`} variant="primary" />
+								) : isCurrent ? (
 									<div
 										style={{
 											textAlign: "center",

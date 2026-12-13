@@ -71,3 +71,81 @@ Vercel (and most hosts) bake `NEXT_PUBLIC_*` in at build time. After saving env 
 - `https://app.aeorank.dev/upgrade` renders Free / Pro $29 / Agency $99
 - `https://app.aeorank.dev/pricing` redirects to `/upgrade`
 - Marketing “Start Pro” / “Start Agency” keep `plan=pro` or `plan=agency` through sign-up
+
+## 4. Stripe customer portal (live mode)
+
+Subscribers manage billing in Stripe's hosted customer portal. The app opens it from
+**Manage billing** on `/upgrade` (server action `createBillingPortalSession`) and Stripe
+sends them back to `NEXT_PUBLIC_APP_URL` + `/upgrade`. The portal must be configured
+**separately in live mode**; test-mode settings do not carry over, and portal sessions fail
+until it is saved.
+
+1. In Stripe Dashboard, switch to **live** mode.
+2. **Settings → Billing → Customer portal**.
+3. Enable:
+   - **Payment methods:** customers can update their payment method. This is how a
+     `past_due` subscriber fixes a failed payment.
+   - **Invoice history:** customers can view and download invoices.
+   - **Cancel subscriptions:** allow cancellation (at end of billing period is the safer
+     default).
+   - **Switch plans:** allow customers to switch subscriptions, and add **both** products:
+     Pro ($29/month, `STRIPE_PRO_PRICE_ID`) and Agency ($99/month, `STRIPE_API_PRICE_ID`).
+     Choose a proration behaviour.
+4. Set the business information (terms of service and privacy policy links) and save.
+
+How it fits together:
+
+- A user with an `active`, `trialing` or `past_due` paid subscription sees **Manage
+  billing** on their current tier and **Switch to Pro / Switch to Agency** on the other
+  tier. Both open the portal. They never see a second Checkout button.
+- `createCheckoutSession` also refuses a second Checkout for such a user ("You already have a
+  paid plan. Use Manage billing to change or cancel it."), so a Pro subscriber cannot end up
+  with two subscriptions.
+- Plan switches arrive as `customer.subscription.updated`. The webhook takes the plan from
+  the subscription's **current price** (`STRIPE_PRO_PRICE_ID` / `STRIPE_API_PRICE_ID`),
+  not from the metadata stamped at Checkout, so the `subscriptions` row follows the switch.
+- `past_due` users get Free quotas (`getCurrentPlan`) but still see a payment-failed notice
+  and **Manage billing** on `/upgrade`.
+
+## 5. Readiness check
+
+`apps/web/scripts/check-prod-env.mjs` reports whether production billing env is live. It
+never prints a value: only the variable name, a status and a fixed note.
+
+```sh
+# Against the env Vercel would build with
+npx vercel pull --yes --environment=production
+node apps/web/scripts/check-prod-env.mjs .vercel/.env.production.local
+
+# Or against the current shell's environment
+node apps/web/scripts/check-prod-env.mjs
+
+# Exit 1 unless every row is OK
+node apps/web/scripts/check-prod-env.mjs .vercel/.env.production.local --strict
+```
+
+| Variable | OK when |
+|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `live` (`pk_live_`) |
+| `CLERK_SECRET_KEY` | `live` (`sk_live_`) |
+| `STRIPE_SECRET_KEY` | `live` (`sk_live_` or restricted `rk_live_`) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `live` (`pk_live_`) |
+| `STRIPE_WEBHOOK_SECRET` | `set`, starts with `whsec_` |
+| `STRIPE_PRO_PRICE_ID` | `set`, starts with `price_` |
+| `STRIPE_API_PRICE_ID` | `set`, starts with `price_` |
+| `NEXT_PUBLIC_APP_URL` | `set`, `https://` and not localhost |
+| `SUPABASE_SERVICE_ROLE_KEY` | `set` |
+| `CRON_SECRET` | `set` |
+
+`test` means a test-mode key, `missing` means unset or empty, and `invalid` means the value
+has the wrong prefix or URL.
+
+The **Deploy Web App** workflow runs the check right after `vercel pull` and writes the
+table to the run's summary. It is report-only (`continue-on-error`) and never blocks a
+deploy. If a variable you know is set shows as `missing`, check whether it is marked
+**Sensitive** in Vercel, because `vercel pull` may not download sensitive values.
+
+**The "experimental" labels come off only when every row is OK** and the customer portal
+(section 4) is enabled in live mode. That covers README ("Dashboard (experimental)", "SaaS
+Dashboard (experimental)") and the marketing site (`Hero.astro`, `OpenSource.astro`,
+`Pricing.astro`). Until then, keep them.
