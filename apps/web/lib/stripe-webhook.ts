@@ -49,11 +49,17 @@ export function resolvePlanFromCheckoutSession(session: Stripe.Checkout.Session)
 	return { userId, plan: planFromStripePriceId(priceId) };
 }
 
+/**
+ * The subscription's current price wins over its metadata: metadata is set
+ * once at Checkout and is not updated when the customer switches between Pro
+ * and Agency in the Stripe customer portal. Metadata is only a fallback for
+ * prices that are not (or no longer) configured in env.
+ */
 export function resolvePlanFromSubscription(
 	subscription: Stripe.Subscription,
 ): "free" | "pro" | "api" {
-	const fromMeta = normalizeSubscriptionPlan(subscription.metadata?.plan);
-	if (fromMeta !== "free") return fromMeta;
 	const priceId = subscription.items.data[0]?.price.id;
-	return planFromStripePriceId(priceId);
+	const fromPrice = planFromStripePriceId(priceId);
+	if (fromPrice !== "free") return fromPrice;
+	return normalizeSubscriptionPlan(subscription.metadata?.plan);
 }
