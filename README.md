@@ -26,7 +26,7 @@
 </p>
 
 <!-- STATS_START -->
-![npm downloads](https://img.shields.io/badge/monthly%20downloads-67-blue)
+![npm downloads](https://img.shields.io/npm/dm/aeorank-cli?label=monthly%20downloads&color=blue)
 ![GitHub stars](https://img.shields.io/github/stars/vinpatel/aeorank?style=social)
 <!-- STATS_END -->
 
@@ -213,9 +213,7 @@ The working score path is the CLI above — no account. The hosted dashboard at 
 
 ## Live Demo
 
-See [DEMO.md](./DEMO.md) for today's auto-generated scan.
-
-Last updated: December 12, 2026
+See [DEMO.md](https://github.com/vinpatel/aeorank/blob/demo-data/DEMO.md) for today's auto-generated scan.
 
 ## Star History
 
