@@ -1,0 +1,94 @@
+name: Release aeorank-cli
+
+# Publishes aeorank-cli to npm when a `cli-vX.Y.Z` tag is pushed.
+# See RELEASING.md for the full checklist.
+on:
+  push:
+    tags:
+      - "cli-v*"
+
+permissions:
+  contents: write # gh release create
+  id-token: write # npm provenance
+
+concurrency:
+  group: release-cli
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Check tag matches packages/cli/package.json
+        id: version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#cli-v}"
+          PKG_VERSION=$(node -p "require('./packages/cli/package.json').version")
+          echo "tag=$TAG_VERSION package=$PKG_VERSION"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match packages/cli/package.json version $PKG_VERSION"
+            exit 1
+          fi
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Test @aeorank/core
+        run: pnpm --filter @aeorank/core test
+      - name: Build @aeorank/core
+        run: pnpm --filter @aeorank/core build
+
+      - name: Test aeorank-cli
+        run: pnpm --filter aeorank-cli test
+      - name: Build aeorank-cli
+        run: pnpm --filter aeorank-cli build
+
+      - name: Check built CLI reports the release version
+        env:
+          EXPECTED: ${{ steps.version.outputs.version }}
+        run: |
+          ACTUAL=$(node packages/cli/dist/index.js -V)
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::dist/index.js -V printed '$ACTUAL', expected '$EXPECTED'"
+            exit 1
+          fi
+
+      - name: Check packed manifest has no workspace dependencies
+        # @aeorank/core is bundled into dist by tsup; it must not ship as a
+        # runtime dependency (it would resolve to a stale npm version).
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          pnpm --filter aeorank-cli pack --pack-destination "$RUNNER_TEMP/pack"
+          tar -xzf "$RUNNER_TEMP"/pack/aeorank-cli-*.tgz -C "$RUNNER_TEMP/pack"
+          node -e "
+            const p = require(process.env.RUNNER_TEMP + '/pack/package/package.json');
+            const bad = Object.keys(p.dependencies || {}).filter((d) => d.startsWith('@aeorank/'));
+            if (bad.length) { console.error('::error::Runtime deps must not include ' + bad.join(', ')); process.exit(1); }
+          "
+
+      - name: Publish to npm
+        run: pnpm --filter aeorank-cli publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "aeorank-cli ${{ steps.version.outputs.version }}" \
+            --notes "Published [aeorank-cli@${{ steps.version.outputs.version }}](https://www.npmjs.com/package/aeorank-cli/v/${{ steps.version.outputs.version }}) to npm. See [CHANGELOG.md](https://github.com/vinpatel/aeorank/blob/$GITHUB_REF_NAME/CHANGELOG.md) for details."
