@@ -1,7 +1,8 @@
-import { normalizeUrl } from "../utils.js";
-import type { FetcherFn } from "./fetcher.js";
-import { parsePage } from "./parser.js";
+import { MAX_SITEMAP_INDEX_CHILDREN, SITEMAP_FETCH_TIMEOUT_MS } from "../constants.js";
 import type { ScannedPage } from "../types.js";
+import { normalizeUrl } from "../utils.js";
+import { type FetcherFn, fetchWithin } from "./fetcher.js";
+import { parsePage } from "./parser.js";
 
 const SKIP_EXTENSIONS = new Set([
 	".xml",
@@ -29,6 +30,13 @@ export interface DiscoveryResult {
 	cachedPages: Map<string, ScannedPage>;
 	/** lastmod dates extracted from sitemap.xml entries */
 	sitemapLastmods: string[];
+	/** Sitemap document that was fetched, or null when none was found. */
+	sitemapXml: string | null;
+}
+
+export interface DiscoverOptions {
+	/** Same-origin sitemap URLs declared in robots.txt. */
+	sitemapUrls?: string[];
 }
 
 /** Discover URLs from a starting URL using sitemap and internal links */
@@ -36,53 +44,26 @@ export async function discoverUrls(
 	startUrl: string,
 	fetcher: FetcherFn,
 	maxPages: number,
+	options: DiscoverOptions = {},
 ): Promise<DiscoveryResult> {
 	const origin = new URL(startUrl).origin;
 	const discovered = new Set<string>();
 	const queue: string[] = [];
 	const cachedPages = new Map<string, ScannedPage>();
 	const allSitemapLastmods: string[] = [];
+	let sitemapXml: string | null = null;
 
 	discovered.add(normalizeUrl(startUrl));
 
-	// Step 1: Try to parse sitemap.xml (with sitemap index support)
-	try {
-		const sitemapUrl = `${origin}/sitemap.xml`;
-		const result = await fetcher(sitemapUrl);
-		if (result.status === 200) {
-			let sitemapUrls: string[] = [];
-
-			if (result.html.includes("<sitemapindex")) {
-				// Sitemap index — fetch each sub-sitemap
-				const subSitemapUrls = extractSitemapUrls(result.html);
-				for (const subUrl of subSitemapUrls) {
-					if (discovered.size >= maxPages) break;
-					try {
-						const subResult = await fetcher(subUrl);
-						if (subResult.status === 200 && subResult.html.includes("<urlset")) {
-							sitemapUrls.push(...extractSitemapUrls(subResult.html));
-							allSitemapLastmods.push(...extractSitemapLastmods(subResult.html));
-						}
-					} catch {
-						// Skip failed sub-sitemaps
-					}
-				}
-			} else if (result.html.includes("<urlset")) {
-				sitemapUrls = extractSitemapUrls(result.html);
-				allSitemapLastmods.push(...extractSitemapLastmods(result.html));
-			}
-
-			for (const url of sitemapUrls) {
-				const normalized = normalizeUrl(url);
-				if (normalized.startsWith(origin) && !discovered.has(normalized) && shouldCrawl(normalized)) {
-					discovered.add(normalized);
-					if (discovered.size >= maxPages) break;
-				}
-			}
-		}
-	} catch {
-		// Sitemap not available, continue with crawl
-	}
+	const sitemapXmlBody = await collectSitemaps({
+		origin,
+		fetcher,
+		maxPages,
+		discovered,
+		lastmods: allSitemapLastmods,
+		extraSitemapUrls: options.sitemapUrls ?? [],
+	});
+	sitemapXml = sitemapXmlBody;
 
 	// Step 2: Start BFS from start URL (only if sitemap didn't fill quota)
 	if (discovered.size < maxPages) {
@@ -121,7 +102,127 @@ export async function discoverUrls(
 	// Smart sampling: if we have more URLs than maxPages, stratify by path segment
 	const sampled = allUrls.length > maxPages ? smartSample(allUrls, maxPages, startUrl) : allUrls;
 
-	return { urls: sampled, cachedPages, sitemapLastmods: allSitemapLastmods };
+	return { urls: sampled, cachedPages, sitemapLastmods: allSitemapLastmods, sitemapXml };
+}
+
+interface CollectSitemapsInput {
+	origin: string;
+	fetcher: FetcherFn;
+	maxPages: number;
+	discovered: Set<string>;
+	lastmods: string[];
+	extraSitemapUrls: string[];
+}
+
+/** Fetch /sitemap.xml, robots Sitemap: entries, and a bounded sitemap index. */
+async function collectSitemaps(input: CollectSitemapsInput): Promise<string | null> {
+	const candidates = sitemapCandidates(input.origin, input.extraSitemapUrls);
+	let sitemapXml: string | null = null;
+
+	for (const candidate of candidates) {
+		if (input.discovered.size >= input.maxPages && sitemapXml) break;
+		const result = await fetchWithin(input.fetcher, candidate, SITEMAP_FETCH_TIMEOUT_MS);
+		if (!result || result.status !== 200 || !result.html) continue;
+		const xml = result.html;
+		const isIndex = xml.includes("<sitemapindex");
+		const isUrlset = xml.includes("<urlset") || xml.includes("<loc>");
+		if (!isIndex && !isUrlset) continue;
+		if (!sitemapXml) sitemapXml = xml;
+
+		if (isIndex) {
+			const children = collectLocs(xml, MAX_SITEMAP_INDEX_CHILDREN);
+			let fetchedChildren = 0;
+			for (const child of children) {
+				if (input.discovered.size >= input.maxPages) break;
+				if (fetchedChildren >= MAX_SITEMAP_INDEX_CHILDREN) break;
+				const childUrl = sameOriginUrl(input.origin, child);
+				if (!childUrl) continue;
+				fetchedChildren++;
+				const sub = await fetchWithin(input.fetcher, childUrl, SITEMAP_FETCH_TIMEOUT_MS);
+				if (!sub || sub.status !== 200 || !sub.html.includes("<urlset")) continue;
+				rememberSitemapPages(sub.html, input);
+			}
+		} else {
+			rememberSitemapPages(xml, input);
+		}
+	}
+
+	return sitemapXml;
+}
+
+function sitemapCandidates(origin: string, extra: string[]): string[] {
+	const found = new Set<string>();
+	for (const raw of extra) {
+		const normalized = sameOriginUrl(origin, raw);
+		if (normalized) found.add(normalized);
+	}
+	found.add(`${origin}/sitemap.xml`);
+	return [...found];
+}
+
+const MAX_SITEMAP_LOCS_SCANNED = 5_000;
+
+function rememberSitemapPages(
+	xml: string,
+	input: Pick<CollectSitemapsInput, "origin" | "discovered" | "maxPages" | "lastmods">,
+): void {
+	const locRegex = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
+	let examined = 0;
+	let match = locRegex.exec(xml);
+	while (match && input.discovered.size < input.maxPages && examined < MAX_SITEMAP_LOCS_SCANNED) {
+		examined++;
+		const normalized = normalizeUrl(match[1]);
+		if (
+			normalized.startsWith(input.origin) &&
+			!input.discovered.has(normalized) &&
+			shouldCrawl(normalized)
+		) {
+			input.discovered.add(normalized);
+		}
+		match = locRegex.exec(xml);
+	}
+	if (input.lastmods.length < 1000) {
+		for (const date of collectLastmods(xml, 1000 - input.lastmods.length)) {
+			input.lastmods.push(date);
+		}
+	}
+}
+
+function sameOriginUrl(origin: string, raw: string): string | null {
+	try {
+		const url = new URL(raw, origin);
+		if (url.origin !== origin) return null;
+		if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+		url.hash = "";
+		return url.toString();
+	} catch {
+		return null;
+	}
+}
+
+/** Read `<loc>` values until `limit`, without scanning the rest of a huge document. */
+function collectLocs(xml: string, limit: number): string[] {
+	const urls: string[] = [];
+	if (limit <= 0) return urls;
+	const locRegex = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
+	let match = locRegex.exec(xml);
+	while (match && urls.length < limit) {
+		urls.push(match[1]);
+		match = locRegex.exec(xml);
+	}
+	return urls;
+}
+
+function collectLastmods(xml: string, limit: number): string[] {
+	const dates: string[] = [];
+	if (limit <= 0) return dates;
+	const lastmodRegex = /<lastmod>\s*([^<]+?)\s*<\/lastmod>/gi;
+	let match = lastmodRegex.exec(xml);
+	while (match && dates.length < limit) {
+		dates.push(match[1]);
+		match = lastmodRegex.exec(xml);
+	}
+	return dates;
 }
 
 /**
@@ -188,26 +289,4 @@ function shouldCrawl(url: string): boolean {
 	} catch {
 		return false;
 	}
-}
-
-function extractSitemapUrls(xml: string): string[] {
-	const urls: string[] = [];
-	const locRegex = /<loc>\s*(.*?)\s*<\/loc>/g;
-	let match = locRegex.exec(xml);
-	while (match) {
-		urls.push(match[1]);
-		match = locRegex.exec(xml);
-	}
-	return urls;
-}
-
-function extractSitemapLastmods(xml: string): string[] {
-	const dates: string[] = [];
-	const lastmodRegex = /<lastmod>\s*(.*?)\s*<\/lastmod>/g;
-	let match = lastmodRegex.exec(xml);
-	while (match) {
-		dates.push(match[1]);
-		match = lastmodRegex.exec(xml);
-	}
-	return dates;
 }

@@ -44,6 +44,7 @@ describe("scanUrl", () => {
 		expect(result.meta.url).toBe("https://example.com");
 		expect(result.meta.robotsTxt.crawlerAccess.GPTBot).toBe("allowed");
 		expect(result.meta.robotsTxt.crawlDelay).toBe(2);
+		expect(result.meta.sitemapXml).toContain("<urlset");
 	});
 
 	it("handles fetch errors gracefully", async () => {
@@ -61,6 +62,7 @@ describe("scanUrl", () => {
 		expect(result.meta.robotsTxt.crawlerAccess.ClaudeBot).toBe("unknown");
 		expect(result.meta.robotsTxt.crawlerAccess.PerplexityBot).toBe("unknown");
 		expect(result.meta.robotsTxt.crawlerAccess["Google-Extended"]).toBe("unknown");
+		expect(result.meta.sitemapXml).toBeNull();
 	});
 
 	it("respects maxPages limit", async () => {

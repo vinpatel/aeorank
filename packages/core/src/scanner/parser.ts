@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { MAX_LINKS_PER_PAGE } from "../constants.js";
 import type { Heading, PageLink, ScannedPage } from "../types.js";
 import { detectPlatformFromHtml } from "./platform.js";
 
@@ -47,6 +48,7 @@ export function parsePage(
 	const links: PageLink[] = [];
 	const baseOrigin = new URL(baseUrl).origin;
 	$("a[href]").each((_, el) => {
+		if (links.length >= MAX_LINKS_PER_PAGE) return false;
 		const href = $(el).attr("href");
 		if (!href) return;
 
@@ -96,7 +98,9 @@ export function parsePage(
 	const ariaRoleCount = $("[role]").length;
 	const figureCount = $("figure").filter((_, el) => $(el).find("figcaption").length > 0).length;
 	const imgCount = $("img").length;
-	const imgsWithAlt = $("img[alt]").filter((_, el) => ($(el).attr("alt") || "").trim().length > 0).length;
+	const imgsWithAlt = $("img[alt]").filter(
+		(_, el) => ($(el).attr("alt") || "").trim().length > 0,
+	).length;
 	const avgSentenceLengthRaw =
 		sentences.length > 0
 			? sentences.reduce((sum, s) => sum + s.split(/\s+/).length, 0) / sentences.length
@@ -154,7 +158,9 @@ export function parsePage(
 
 const QUESTION_WORD_REGEX = /^(What|How|Why|When|Where|Who|Is|Are|Do|Does|Did|Can|Could|Should)\b/i;
 
-function extractQuestionHeadings(headings: { text: string; level: number; id: string | null }[]): { text: string; level: number }[] {
+function extractQuestionHeadings(
+	headings: { text: string; level: number; id: string | null }[],
+): { text: string; level: number }[] {
 	return headings
 		.filter((h) => QUESTION_WORD_REGEX.test(h.text) || h.text.includes("?"))
 		.map((h) => ({ text: h.text, level: h.level }));

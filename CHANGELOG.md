@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are tagged 
 
 ## Unreleased
 
+- Sitemap Presence reads `/sitemap.xml`, `Sitemap:` lines in robots.txt, and a bounded sitemap index. A found sitemap is no longer discarded before scoring.
+- Scans cap response bodies, links per page, sitemap-index children, and the page budget so a huge or hostile page ends as a partial result instead of running out of memory.
+
 ## 0.1.2
 
 Prepared in the repo. npm `latest` is still `aeorank-cli@0.1.1` and `@aeorank/core@0.0.1`

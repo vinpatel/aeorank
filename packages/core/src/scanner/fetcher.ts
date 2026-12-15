@@ -1,5 +1,5 @@
 import pLimit from "p-limit";
-import { DEFAULT_CONFIG } from "../constants.js";
+import { DEFAULT_CONFIG, MAX_RESPONSE_BYTES } from "../constants.js";
 import type { ScanConfig } from "../types.js";
 
 export interface FetchResult {
@@ -7,6 +7,8 @@ export interface FetchResult {
 	status: number;
 	headers: Record<string, string>;
 	responseTimeMs: number;
+	/** True when the body was longer than the byte cap and only the prefix was kept. */
+	truncated?: boolean;
 }
 
 export type FetcherFn = (url: string) => Promise<FetchResult>;
@@ -55,6 +57,74 @@ function assertFetchableUrl(rawUrl: string, allowPrivate: boolean): string {
 	return parsed.toString();
 }
 
+/**
+ * Read a response body up to `maxBytes`. The rest of the stream is cancelled so a
+ * multi-megabyte page or sitemap cannot be buffered whole.
+ */
+export async function readResponseBody(
+	response: Response,
+	maxBytes: number,
+): Promise<{ text: string; truncated: boolean }> {
+	const declared = Number(response.headers.get("content-length"));
+	const declaredOver = Number.isFinite(declared) && declared > maxBytes;
+	const reader = response.body?.getReader();
+	if (!reader) {
+		const text = await response.text();
+		if (text.length <= maxBytes && !declaredOver) return { text, truncated: false };
+		return { text: text.slice(0, maxBytes), truncated: true };
+	}
+
+	const chunks: Uint8Array[] = [];
+	let received = 0;
+	let truncated = declaredOver;
+	try {
+		while (received < maxBytes) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			if (!value || value.byteLength === 0) continue;
+			if (received + value.byteLength > maxBytes) {
+				chunks.push(value.subarray(0, maxBytes - received));
+				received = maxBytes;
+				truncated = true;
+				break;
+			}
+			chunks.push(value);
+			received += value.byteLength;
+		}
+	} finally {
+		await reader.cancel().catch(() => {});
+	}
+
+	const merged = new Uint8Array(received);
+	let offset = 0;
+	for (const chunk of chunks) {
+		merged.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return { text: new TextDecoder().decode(merged), truncated };
+}
+
+/** Resolve `fetcher(url)` or return null when it exceeds `timeoutMs`. */
+export async function fetchWithin(
+	fetcher: FetcherFn,
+	url: string,
+	timeoutMs: number,
+): Promise<FetchResult | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([
+			fetcher(url),
+			new Promise<FetchResult>((_, reject) => {
+				timer = setTimeout(() => reject(new Error("sitemap fetch timed out")), timeoutMs);
+			}),
+		]);
+	} catch {
+		return null;
+	} finally {
+		if (timer) clearTimeout(timer);
+	}
+}
+
 /** Create a rate-limited fetcher function */
 export function createFetcher(config: Partial<ScanConfig> = {}, crawlDelay = 0): FetcherFn {
 	const mergedConfig = { ...DEFAULT_CONFIG, ...config };
@@ -95,13 +165,13 @@ export function createFetcher(config: Partial<ScanConfig> = {}, crawlDelay = 0):
 						continue;
 					}
 
-					const html = await response.text();
 					const headers: Record<string, string> = {};
 					response.headers.forEach((value, key) => {
 						headers[key] = value;
 					});
+					const { text: html, truncated } = await readResponseBody(response, MAX_RESPONSE_BYTES);
 
-					return { html, status: response.status, headers, responseTimeMs };
+					return { html, status: response.status, headers, responseTimeMs, truncated };
 				} catch {
 					if (attempt === MAX_RETRIES) {
 						return { html: "", status: 0, headers: {}, responseTimeMs: 0 };

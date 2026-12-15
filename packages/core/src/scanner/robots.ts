@@ -53,3 +53,39 @@ export function parseRobotsTxt(url: string, content: string | null): RobotsInfo 
 		crawlDelay,
 	};
 }
+
+/** `Sitemap:` targets in robots.txt, resolved and limited to the scan origin. */
+export function sitemapUrlsFromRobots(pageUrl: string, content: string | null): string[] {
+	if (!content) return [];
+	const origin = new URL(pageUrl).origin;
+	const found = new Set<string>();
+	const add = (raw: string) => {
+		const normalized = sameOriginUrl(origin, raw);
+		if (normalized) found.add(normalized);
+	};
+
+	try {
+		const robotsUrl = new URL("/robots.txt", pageUrl).toString();
+		const robots = robotsParser(robotsUrl, content);
+		for (const entry of robots.getSitemaps()) add(entry);
+	} catch {
+		// Regex below still reads Sitemap: lines.
+	}
+
+	for (const match of content.matchAll(/^Sitemap:\s*(\S+)/gim)) {
+		add(match[1]);
+	}
+	return [...found];
+}
+
+function sameOriginUrl(origin: string, raw: string): string | null {
+	try {
+		const url = new URL(raw, origin);
+		if (url.origin !== origin) return null;
+		if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+		url.hash = "";
+		return url.toString();
+	} catch {
+		return null;
+	}
+}
