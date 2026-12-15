@@ -5,7 +5,7 @@
 <h3 align="center">Your site ranks #1 on Google — but crawlers may still extract nothing.</h3>
 
 <p align="center">
-  <img src="docs/cli-hero.gif" alt="aeorank-cli scanning example.com, then printing the AEO score, a shields.io README badge, the report path, and a one-line star ask" width="100%" />
+  <img src="docs/cli-hero.gif" alt="npx aeorank-cli scan https://aeorank.dev finishing on AEO score 71/100 with a yellowgreen shields.io badge" width="100%" />
 </p>
 
 <p align="center">
