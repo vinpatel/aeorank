@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { emptyCrawlerScanFields, type ScanResult } from "@aeorank/core";
+import { type ScanResult, emptyCrawlerScanFields } from "@aeorank/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { STAR_ASK_LINE, readmeBadgeMarkdown } from "../ui/share.js";
 
 // Mock @aeorank/core
 vi.mock("@aeorank/core", async (importOriginal) => {
@@ -231,6 +232,7 @@ describe("scan command", () => {
 			"--format",
 			"json",
 			"--no-files",
+			"--no-report",
 		]);
 
 		// Find the JSON output call (the one with the full result)
@@ -261,7 +263,7 @@ describe("scan command", () => {
 	it("exits with error for invalid URL", async () => {
 		const { scanCommand } = await import("../commands/scan.js");
 
-		await scanCommand.parseAsync(["node", "scan", "not-a-url", "--no-files"]);
+		await scanCommand.parseAsync(["node", "scan", "not-a-url", "--no-files", "--no-report"]);
 
 		expect(exitSpy).toHaveBeenCalledWith(1);
 		const allErrors = errorSpy.mock.calls.map((c) => String(c[0])).join("\n");
@@ -289,6 +291,7 @@ describe("scan command", () => {
 			"--output",
 			outputDir,
 			"--no-files",
+			"--no-report",
 		]);
 
 		expect(existsSync(outputDir)).toBe(false);
@@ -313,7 +316,13 @@ describe("scan command", () => {
 
 		const { scanCommand } = await import("../commands/scan.js");
 
-		await scanCommand.parseAsync(["node", "scan", "https://example.com", "--no-files"]);
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--no-files",
+			"--no-report",
+		]);
 
 		expect(exitSpy).toHaveBeenCalledWith(1);
 		const allErrors = errorSpy.mock.calls.map((c) => String(c[0])).join("\n");
@@ -334,6 +343,7 @@ describe("scan command", () => {
 				"https://example.com",
 				"--browser",
 				"--no-files",
+				"--no-report",
 			]);
 
 			expect(scanFn).toHaveBeenCalledWith(
@@ -349,7 +359,13 @@ describe("scan command", () => {
 
 			const { scanCommand } = await import("../commands/scan.js");
 
-			await scanCommand.parseAsync(["node", "scan", "https://example.com", "--no-files"]);
+			await scanCommand.parseAsync([
+				"node",
+				"scan",
+				"https://example.com",
+				"--no-files",
+				"--no-report",
+			]);
 
 			expect(scanFn).toHaveBeenCalledWith(
 				"https://example.com",
@@ -369,6 +385,7 @@ describe("scan command", () => {
 				"https://example.com",
 				"--browser",
 				"--no-files",
+				"--no-report",
 			]);
 
 			const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
@@ -382,7 +399,14 @@ describe("scan command", () => {
 
 			const { scanCommand } = await import("../commands/scan.js");
 
-			await scanCommand.parseAsync(["node", "scan", "https://example.com", "-b", "--no-files"]);
+			await scanCommand.parseAsync([
+				"node",
+				"scan",
+				"https://example.com",
+				"-b",
+				"--no-files",
+				"--no-report",
+			]);
 
 			expect(scanFn).toHaveBeenCalledWith(
 				"https://example.com",
@@ -405,6 +429,7 @@ describe("scan command", () => {
 				"--page",
 				"/about",
 				"--no-files",
+				"--no-report",
 			]);
 
 			const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
@@ -425,6 +450,7 @@ describe("scan command", () => {
 				"--page",
 				"about",
 				"--no-files",
+				"--no-report",
 			]);
 
 			const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
@@ -444,6 +470,7 @@ describe("scan command", () => {
 				"--page",
 				"/nonexistent",
 				"--no-files",
+				"--no-report",
 			]);
 
 			expect(exitSpy).toHaveBeenCalledWith(1);
@@ -466,6 +493,7 @@ describe("scan command", () => {
 				"--page",
 				"/about",
 				"--no-files",
+				"--no-report",
 			]);
 
 			const jsonCall = logSpy.mock.calls.find((c) => {
@@ -496,6 +524,7 @@ describe("scan command", () => {
 				"--page",
 				"/about",
 				"--no-files",
+				"--no-report",
 			]);
 
 			const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
@@ -531,6 +560,7 @@ describe("scan command", () => {
 				"https://example.com",
 				"--fail-on-crawler-block",
 				"--no-files",
+				"--no-report",
 			]);
 
 			expect(exitSpy).toHaveBeenCalledWith(2);
@@ -564,6 +594,7 @@ describe("scan command", () => {
 				"https://example.com",
 				"--fail-on-crawler-block",
 				"--no-files",
+				"--no-report",
 			]);
 
 			expect(exitSpy).not.toHaveBeenCalled();
@@ -595,6 +626,7 @@ describe("scan command", () => {
 				"https://example.com",
 				"--fail-on-crawler-block",
 				"--no-files",
+				"--no-report",
 			]);
 
 			expect(exitSpy).not.toHaveBeenCalled();
@@ -621,7 +653,13 @@ describe("scan command", () => {
 		});
 
 		const { scanCommand } = await import("../commands/scan.js");
-		await scanCommand.parseAsync(["node", "scan", "https://example.com", "--no-files"]);
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--no-files",
+			"--no-report",
+		]);
 
 		const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
 		const crawlerIdx = allOutput.indexOf("AI Crawler Access");
@@ -632,5 +670,136 @@ describe("scan command", () => {
 		expect(allOutput).toMatch(/allow/);
 		expect(allOutput).toMatch(/block/);
 		expect(allOutput).toMatch(/unknown/);
+	});
+
+	it("prints the README badge and writes the share report", async () => {
+		const { scanCommand } = await import("../commands/scan.js");
+		const outputDir = join(tmpDir, "share-output");
+
+		await scanCommand.parseAsync(["node", "scan", "https://example.com", "--output", outputDir]);
+
+		const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+		expect(allOutput).toContain(readmeBadgeMarkdown(65));
+		expect(allOutput).toContain("Report written");
+		expect(allOutput).toContain(join(outputDir, "aeorank-report.md"));
+		expect(allOutput).toContain(join(outputDir, "aeorank-report.html"));
+		expect(readFileSync(join(outputDir, "aeorank-report.md"), "utf8")).toContain(
+			"# AEO score 65/100 (C)",
+		);
+		expect(readFileSync(join(outputDir, "aeorank-report.html"), "utf8")).toContain("AEO score 65");
+		expect(allOutput).not.toContain(STAR_ASK_LINE);
+	});
+
+	it("writes the share report when --no-files skips generated files", async () => {
+		const { scanCommand } = await import("../commands/scan.js");
+		const outputDir = join(tmpDir, "report-only");
+
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--output",
+			outputDir,
+			"--no-files",
+		]);
+
+		expect(existsSync(join(outputDir, "llms.txt"))).toBe(false);
+		expect(existsSync(join(outputDir, "aeorank-report.md"))).toBe(true);
+		expect(existsSync(join(outputDir, "aeorank-report.html"))).toBe(true);
+	});
+
+	it("skips the share report with --no-report", async () => {
+		const { scanCommand } = await import("../commands/scan.js");
+		const outputDir = join(tmpDir, "no-report");
+
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--output",
+			outputDir,
+			"--no-files",
+			"--no-report",
+		]);
+
+		expect(existsSync(outputDir)).toBe(false);
+		const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+		expect(allOutput).toContain(readmeBadgeMarkdown(65));
+		expect(allOutput).not.toContain("Report written");
+	});
+
+	it("keeps JSON output free of the badge, report files, and star ask", async () => {
+		const { scanCommand } = await import("../commands/scan.js");
+		const outputDir = join(tmpDir, "json-quiet");
+
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--json",
+			"--output",
+			outputDir,
+			"--no-files",
+		]);
+
+		const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+		expect(allOutput).not.toContain("img.shields.io");
+		expect(allOutput).not.toContain(STAR_ASK_LINE);
+		expect(existsSync(outputDir)).toBe(false);
+		expect(JSON.parse(allOutput).score).toBe(65);
+	});
+
+	it("prints the star ask only for an interactive TTY", async () => {
+		const previousTty = process.stdout.isTTY;
+		Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true });
+		vi.stubEnv("CI", "");
+		vi.stubEnv("AEORANK_NO_STAR_ASK", "");
+
+		try {
+			const { scanCommand } = await import("../commands/scan.js");
+			await scanCommand.parseAsync([
+				"node",
+				"scan",
+				"https://example.com",
+				"--no-files",
+				"--no-report",
+			]);
+			const shown = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+			expect(shown).toContain(STAR_ASK_LINE);
+
+			logSpy.mockClear();
+			vi.stubEnv("CI", "true");
+			await scanCommand.parseAsync([
+				"node",
+				"scan",
+				"https://example.com",
+				"--no-files",
+				"--no-report",
+			]);
+			const hidden = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+			expect(hidden).not.toContain(STAR_ASK_LINE);
+		} finally {
+			Object.defineProperty(process.stdout, "isTTY", { value: previousTty, configurable: true });
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it("accepts a URL without the scan subcommand", async () => {
+		const { program } = await import("../index.js");
+		const outputDir = join(tmpDir, "default-command");
+
+		await program.parseAsync([
+			"node",
+			"aeorank",
+			"https://example.com",
+			"--output",
+			outputDir,
+			"--no-files",
+			"--no-report",
+		]);
+
+		const allOutput = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+		expect(allOutput).toContain("65/100");
+		expect(allOutput).toContain(readmeBadgeMarkdown(65));
 	});
 });

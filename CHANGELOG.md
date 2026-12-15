@@ -1,17 +1,42 @@
 # Changelog
 
-All notable changes to [`aeorank-cli`](https://www.npmjs.com/package/aeorank-cli) are documented here.
-The CLI bundles `@aeorank/core`, so scoring and generator changes in core ship with the CLI.
+All notable changes to [`aeorank-cli`](https://www.npmjs.com/package/aeorank-cli) and
+[`@aeorank/core`](https://www.npmjs.com/package/@aeorank/core) are documented here.
+The CLI bundles `@aeorank/core` and also depends on the published core package.
 
-Versions follow [Semantic Versioning](https://semver.org/). Releases are tagged `cli-vX.Y.Z` (see [RELEASING.md](./RELEASING.md)).
+Versions follow [Semantic Versioning](https://semver.org/). Releases are tagged `vX.Y.Z`
+(see [RELEASING.md](./RELEASING.md)). Pushing the tag publishes core first, then the CLI.
 
 ## Unreleased
 
-Everything below is on `main` but not yet on npm (npm `latest` is 0.1.1).
+## 0.1.2
+
+Prepared in the repo. npm `latest` is still `aeorank-cli@0.1.1` and `@aeorank/core@0.0.1`
+until the `v0.1.2` tag is pushed. Nothing in this version is published by opening the pull request.
 
 > **Scores change.** The scoring model was rebuilt, so a site scanned with 0.1.1 and with
-> the next release will get a different score and grade. Do not compare scores across this
-> boundary. Ship this as **0.2.0**.
+> 0.1.2 gets a different score and grade. Do not compare scores across this boundary.
+
+### Shareable output
+
+- A successful human scan prints the score and a copy-paste shields.io README badge.
+  The badge color follows the letter-grade bands (A+ brightgreen, A green, B yellowgreen,
+  C yellow, D orange, F red). The link target is `https://github.com/vinpatel/aeorank`.
+  There is no hosted report URL.
+- The same run writes `aeorank-report.md` and `aeorank-report.html` under `--output`
+  (default `./aeorank-output`) and prints their paths. `--no-report` skips the files.
+  `--format json` and `--json` do not write them.
+- `aeorank <url>` is the default command, and the package bin also installs `aeorank`
+  next to `aeorank-cli`.
+- After a successful interactive run, one dim line asks for a GitHub star. It stays off
+  when `CI` is set, when stdout is not a TTY, with `--json` or `--format json`, with
+  `--no-star-ask`, or with `AEORANK_NO_STAR_ASK=1`.
+
+### GitHub Action
+
+- `comment-on-pr` defaults to `true`. On `pull_request` the action posts or updates one
+  sticky comment with the score, the README badge, and the top findings, using
+  `GITHUB_TOKEN` (`pull-requests: write`). `fail-on-crawler-block` is unchanged.
 
 ### Scoring
 
@@ -61,8 +86,12 @@ Everything below is on `main` but not yet on npm (npm `latest` is 0.1.1).
 
 ### Packaging
 
-- `@aeorank/core` is no longer listed as a runtime dependency (it is bundled into
-  `dist/`); package metadata (description, license, repository, homepage, keywords) added.
+- `@aeorank/core` and `aeorank-cli` are both `0.1.2`. A `v0.1.2` tag publishes core first,
+  then the CLI, with npm provenance when `NPM_TOKEN` is set. The packed CLI depends on
+  `@aeorank/core@0.1.2` (`workspace:*` is rewritten at publish time). Core stays bundled
+  into `dist/` as well.
+- CLI package metadata (description, license, repository, homepage, keywords) added.
+  Provenance needs the `repository` field on both packages.
 
 ## 0.1.1 — 2026-03-15
 

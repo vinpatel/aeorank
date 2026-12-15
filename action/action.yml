@@ -22,6 +22,10 @@ inputs:
     description: "Fail the Check if GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is disallowed in robots.txt (fail the PR if GPTBot is blocked). Missing robots.txt is unknown, not blocked."
     required: false
     default: "true"
+  comment-on-pr:
+    description: "On pull_request, post or update one sticky comment with the score, a shields.io README badge, and the top findings. Uses the workflow GITHUB_TOKEN and needs pull-requests: write. Set to false to keep the Check and skip the comment."
+    required: false
+    default: "true"
 
 runs:
   using: "composite"
@@ -131,11 +135,52 @@ runs:
             }
           });
 
-          // Export table for PR comment step
+          // Badge bands match packages/cli/src/ui/share.ts (GRADE_THRESHOLDS).
+          function badgeColorForScore(score) {
+            if (score >= 95) return "brightgreen";
+            if (score >= 85) return "green";
+            if (score >= 70) return "yellowgreen";
+            if (score >= 55) return "yellow";
+            if (score >= 40) return "orange";
+            return "red";
+          }
+          const rounded = Math.round(Number(score));
+          const badgeColor = badgeColorForScore(rounded);
+          const badge = `[![AEO score ${rounded}](https://img.shields.io/badge/AEO%20score-${rounded}-${badgeColor})](https://github.com/vinpatel/aeorank)`;
+          const findings = (Array.isArray(dimensions) ? dimensions : [])
+            .filter((dimension) => dimension.status !== "pass")
+            .sort((a, b) => (b.weightPct - a.weightPct) || (a.score - b.score))
+            .slice(0, 3);
+          const findingLines = findings.length
+            ? findings.map((dimension, index) => `${index + 1}. **${dimension.name}** (${dimension.score}/${dimension.maxScore}) — ${dimension.hint}`).join("\n")
+            : "All scored dimensions are passing.";
+          const comment = [
+            "<!-- aeorank-score -->",
+            `## AEOrank Score: ${score}/100 (${grade})`,
+            "",
+            badge,
+            "",
+            "### README badge",
+            "",
+            "```md",
+            badge,
+            "```",
+            "",
+            "### Top findings",
+            "",
+            findingLines,
+            "",
+            crawlerTable,
+            "",
+            `*Scanned ${url} · [AEOrank](https://github.com/vinpatel/aeorank)*`
+          ].join("\n");
+
+          // Export table for the Check details and the sticky PR comment.
           core.exportVariable('AEORANK_TABLE', table);
+          core.exportVariable('AEORANK_COMMENT', comment);
 
     - name: Find existing PR comment
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ github.event_name == 'pull_request' && inputs['comment-on-pr'] == 'true' }}
       id: fc
       uses: peter-evans/find-comment@v3
       with:
@@ -145,17 +190,11 @@ runs:
         body-includes: "<!-- aeorank-score -->"
 
     - name: Upsert PR comment
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ github.event_name == 'pull_request' && inputs['comment-on-pr'] == 'true' }}
       uses: peter-evans/create-or-update-comment@v5
       with:
         token: ${{ inputs.token }}
         comment-id: ${{ steps.fc.outputs.comment-id }}
         issue-number: ${{ github.event.pull_request.number }}
         edit-mode: replace
-        body: |
-          <!-- aeorank-score -->
-          ## AEOrank Score: ${{ steps.scan.outputs.score }}/100 (${{ steps.scan.outputs.grade }})
-
-          ${{ env.AEORANK_TABLE }}
-
-          *Scanned ${{ inputs.url }} · [What is AEOrank?](https://aeorank.dev)*
+        body: ${{ env.AEORANK_COMMENT }}

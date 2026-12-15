@@ -19,6 +19,14 @@ import {
 	renderPageScore,
 	renderScore,
 } from "../ui/score-display.js";
+import {
+	renderReadmeBadgeBlock,
+	renderReportPaths,
+	renderShareBanner,
+	renderStarAsk,
+	shouldShowStarAsk,
+	writeShareReport,
+} from "../ui/share.js";
 import { createSpinner } from "../ui/spinner.js";
 import { getCliVersion } from "../version.js";
 
@@ -43,11 +51,18 @@ export const scanCommand = new Command("scan")
 	.description("Scan a URL for AEO (AI Engine Optimization) score")
 	.argument("<url>", "URL to scan")
 	.option("-f, --format <format>", "Output format (human or json)", "human")
-	.option("-o, --output <dir>", "Output directory for generated files", "./aeorank-output")
+	.option("--json", "Machine-readable JSON (same as --format json)")
+	.option(
+		"-o, --output <dir>",
+		"Directory for generated files and aeorank-report.md / aeorank-report.html",
+		"./aeorank-output",
+	)
 	.option("--max-pages <n>", "Maximum pages to scan", Number.parseInt as unknown as undefined)
 	.option("-v, --verbose", "Show detailed scan progress")
 	.option("--overwrite", "Overwrite existing output files")
 	.option("--no-files", "Skip writing generated files")
+	.option("--no-report", "Skip writing aeorank-report.md and aeorank-report.html")
+	.option("--no-star-ask", "Do not print the GitHub star line after a successful scan")
 	.option("-c, --config <path>", "Path to config file")
 	.option("-b, --browser", "Use Playwright for JavaScript-rendered pages (SPAs)")
 	.option(
@@ -60,7 +75,7 @@ export const scanCommand = new Command("scan")
 		"Exit 2 if GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is disallowed in robots.txt (fail the PR if GPTBot is blocked). Missing robots.txt is unknown, not blocked.",
 	)
 	.action(async (url: string, options: ScanOptions) => {
-		const isJson = options.format === "json";
+		const isJson = options.format === "json" || options.json === true;
 		const spinner = createSpinner(`Scanning ${url}...`, isJson);
 
 		try {
@@ -148,6 +163,7 @@ export const scanCommand = new Command("scan")
 				} else {
 					console.log(renderCrawlerTable(result));
 					console.log(renderPageScore(matchedPage, DIMENSION_DEFS));
+					console.log(renderReadmeBadgeBlock(result.score));
 				}
 			} else if (isJson) {
 				// JSON output mode (no --page)
@@ -196,25 +212,49 @@ export const scanCommand = new Command("scan")
 				}
 			}
 
-			if (options.failOnCrawlerBlock) {
-				const report = result.crawlerGate ?? buildCrawlerReport(result.meta.robotsTxt).crawlerGate;
-				if (report.failed) {
-					const { title, summary } = crawlerBlockCheckCopy(report.blockedBots);
-					if (isJson) {
-						// JSON already printed; annotate stderr for CI logs
-						console.error(
-							JSON.stringify({
-								error: title,
-								suggestion: summary,
-								exitCode: CRAWLER_BLOCK_EXIT_CODE,
-							}),
-						);
-					} else {
-						console.error(chalk.red(`Error: ${title}`));
-						console.error(summary);
-					}
-					process.exit(CRAWLER_BLOCK_EXIT_CODE);
+			const gate = result.crawlerGate ?? buildCrawlerReport(result.meta.robotsTxt).crawlerGate;
+			const failingGate = Boolean(options.failOnCrawlerBlock && gate.failed);
+
+			if (!isJson) {
+				// Repeat the score beside the badge after the dimension table so a
+				// long scan still ends on the copy-paste snippet.
+				if (!options.page) {
+					console.log(renderShareBanner(result.score, result.grade));
 				}
+				if (options.report !== false) {
+					const reportPaths = writeShareReport(options.output, result);
+					console.log(renderReportPaths(reportPaths));
+				}
+				if (
+					!failingGate &&
+					shouldShowStarAsk({
+						ci: process.env.CI,
+						noStarAskFlag: options.starAsk === false,
+						noStarAskEnv: process.env.AEORANK_NO_STAR_ASK,
+						stdoutIsTTY: Boolean(process.stdout.isTTY),
+						machineOutput: false,
+					})
+				) {
+					console.log(renderStarAsk());
+				}
+			}
+
+			if (failingGate) {
+				const { title, summary } = crawlerBlockCheckCopy(gate.blockedBots);
+				if (isJson) {
+					// JSON already printed; annotate stderr for CI logs
+					console.error(
+						JSON.stringify({
+							error: title,
+							suggestion: summary,
+							exitCode: CRAWLER_BLOCK_EXIT_CODE,
+						}),
+					);
+				} else {
+					console.error(chalk.red(`Error: ${title}`));
+					console.error(summary);
+				}
+				process.exit(CRAWLER_BLOCK_EXIT_CODE);
 			}
 		} catch (error) {
 			spinner.stop();
@@ -233,11 +273,14 @@ export const scanCommand = new Command("scan")
 
 interface ScanOptions {
 	format: string;
+	json?: boolean;
 	output: string;
 	maxPages?: number;
 	verbose?: boolean;
 	overwrite?: boolean;
 	files?: boolean;
+	report?: boolean;
+	starAsk?: boolean;
 	config?: string;
 	browser?: boolean;
 	pillar?: string;

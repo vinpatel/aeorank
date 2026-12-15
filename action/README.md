@@ -25,6 +25,7 @@ Scan any URL for AI Engine Optimization (AEO) score and post results as a GitHub
 | `token` | GitHub token for API calls | No | `${{ github.token }}` |
 | `fail-below` | Fail the Check if AEO score drops below this value (0 = never fail) | No | `0` |
 | `fail-on-crawler-block` | Fail the PR if GPTBot is blocked. Check fails when GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is *disallowed* in robots.txt. Missing robots.txt is **unknown**, not blocked. | No | `true` |
+| `comment-on-pr` | On `pull_request`, post or update one sticky comment with the score, a copy-paste shields.io README badge, and the top findings. Set to `false` to keep the Check and skip the comment. | No | `true` |
 
 ---
 
@@ -78,6 +79,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           fail-below: 70
           fail-on-crawler-block: true
+          comment-on-pr: true
 ```
 
 Replace `https://example.com` with the URL you want to scan on every push or pull request.
@@ -94,9 +96,26 @@ The action runs `aeorank scan <url> --format json --no-files` using the AEOrank 
 - Full dimension breakdown table in the Check details
 - Check conclusion is `success`, `neutral`, or `failure` based on the score (see table below)
 
-**On pull requests only:**
+**On pull requests only (`comment-on-pr`, default `true`):**
 
-Posts (or updates) a **PR comment** with the score and dimension table. The comment uses a hidden `<!-- aeorank-score -->` marker so re-runs update the existing comment rather than posting new ones. Your PR thread stays clean no matter how many times the workflow runs.
+Posts or updates a **single sticky PR comment** using `GITHUB_TOKEN`. The workflow must grant `pull-requests: write` (see Required Permissions). The comment includes:
+
+- the AEO score and grade
+- a static shields.io README badge, plus the markdown to copy into a README
+- the top findings (highest-weight dimensions that are not passing)
+- the AI crawler access table
+
+The comment uses a hidden `<!-- aeorank-score -->` marker so re-runs update the existing comment rather than posting new ones. Your PR thread stays clean no matter how many times the workflow runs.
+
+Set `comment-on-pr: false` to skip the comment. The Check Run still posts, and `fail-on-crawler-block` is unchanged.
+
+```yaml
+- uses: vinpatel/aeorank-action@v1
+  with:
+    url: https://example.com
+    comment-on-pr: true
+    fail-on-crawler-block: true
+```
 
 **With `fail-below`:**
 

@@ -5,6 +5,10 @@
 <h3 align="center">Your site ranks #1 on Google — but crawlers may still extract nothing.</h3>
 
 <p align="center">
+  <img src="docs/cli-hero.gif" alt="aeorank-cli scanning example.com, then printing the AEO score, a shields.io README badge, the report path, and a one-line star ask" width="100%" />
+</p>
+
+<p align="center">
   AEOrank scores crawler access and extractability 0–100 across <strong>12 dimensions</strong> (<code>aeorank-cli@0.1.1</code>), then generates the <strong>8 files</strong> that CLI actually writes. Crawler allowlists matter; the GitHub Action can fail a PR if GPTBot is blocked. <code>llms.txt</code> is agent-docs hygiene, not a citation guarantee.<br/>
   <em>Others monitor. AEOrank fixes.</em>
 </p>
@@ -92,6 +96,8 @@ JSON output for scripting:
 npx aeorank-cli@0.1.1 scan https://your-site.com --format json | jq '.score'
 ```
 
+A successful human scan from this repo prints the score again with a copy-paste shields.io README badge, then writes `aeorank-report.md` and `aeorank-report.html` under `--output` (default `./aeorank-output`) and prints those paths. `--no-report` skips the files. `--format json` and `--json` stay machine-readable. An interactive TTY also prints one star line; `CI`, `--no-star-ask`, and `AEORANK_NO_STAR_ASK=1` keep it off. The published `0.1.1` package on npm does not do this yet.
+
 ### 2. GitHub App — zero-config PR checks
 
 Install the [AEOrank GitHub App](https://github.com/apps/aeorank) on your repo. Every PR automatically gets an AEO score as a Check Run — no YAML, no config. The Check **fails if GPTBot (or ClaudeBot, PerplexityBot, Google-Extended) is blocked**. `fail-below` (score threshold) is **not** available on the App yet — use the Action for that.
@@ -116,6 +122,7 @@ jobs:
           url: https://your-site.com
           fail-below: 50
           fail-on-crawler-block: true  # fail the PR if GPTBot is blocked
+          comment-on-pr: true          # sticky PR comment: score, badge, top findings
 ```
 
 ## 12 dimensions (aeorank-cli@0.1.1)
