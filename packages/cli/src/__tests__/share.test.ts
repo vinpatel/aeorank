@@ -155,14 +155,18 @@ describe("writeShareReport", () => {
 		expect(html).toContain("AEO%20score-82-yellowgreen");
 		expect(html).toContain("Create /llms.txt with an H1");
 
-		const allowed = (url: string) =>
-			url.startsWith("https://example.com") ||
-			url.startsWith("https://img.shields.io/") ||
-			url.startsWith("https://github.com/vinpatel/aeorank");
 		for (const body of [markdown, html]) {
 			const urls = body.match(/https?:\/\/[^\s)"<]+/g) ?? [];
 			expect(urls.length).toBeGreaterThan(0);
-			expect(urls.every(allowed)).toBe(true);
+			for (const raw of urls) {
+				const url = new URL(raw);
+				expect(url.protocol).toBe("https:");
+				const knownHost =
+					url.hostname === "example.com" ||
+					url.hostname === "img.shields.io" ||
+					(url.hostname === "github.com" && url.pathname === "/vinpatel/aeorank");
+				expect(knownHost).toBe(true);
+			}
 		}
 	});
 
