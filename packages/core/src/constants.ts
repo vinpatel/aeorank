@@ -95,11 +95,7 @@ export const PILLAR_GROUPS: PillarGroup[] = [
 	{
 		id: "trust-authority",
 		name: "Trust & Authority",
-		dimensionIds: [
-			"eeat-signals",
-			"citation-anchors",
-			"internal-linking",
-		],
+		dimensionIds: ["eeat-signals", "citation-anchors", "internal-linking"],
 	},
 	{
 		id: "technical-foundation",
@@ -182,6 +178,27 @@ export const PAGE_LEVEL_DIMENSIONS = [
 
 /** Maximum crawl delay (in seconds) we'll respect — anything higher gets capped */
 export const MAX_CRAWL_DELAY = 2;
+
+/** Hard ceiling for `maxPages`, including a caller that asks for more. */
+export const MAX_SCAN_PAGES = 200;
+
+/** Decompressed response body cap. Larger bodies are truncated, not buffered whole. */
+export const MAX_RESPONSE_BYTES = 2_000_000;
+
+/** Links kept from one HTML page. Further anchors are ignored. */
+export const MAX_LINKS_PER_PAGE = 500;
+
+/** Child sitemaps fetched from one sitemap index. */
+export const MAX_SITEMAP_INDEX_CHILDREN = 8;
+
+/** How long to wait on a single sitemap request before skipping it. */
+export const SITEMAP_FETCH_TIMEOUT_MS = 10_000;
+
+/** Clamp a requested page budget into `1..MAX_SCAN_PAGES`. */
+export function clampMaxPages(requested: number): number {
+	if (!Number.isFinite(requested) || requested < 1) return 1;
+	return Math.min(Math.floor(requested), MAX_SCAN_PAGES);
+}
 
 /** Maximum total scan time budget in milliseconds (4 minutes, leaving buffer for 5-min serverless limit) */
 export const SCAN_TIME_BUDGET_MS = 240_000;

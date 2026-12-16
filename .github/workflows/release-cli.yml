@@ -1,0 +1,116 @@
+name: Release aeorank-cli
+
+# Publishes @aeorank/core, then aeorank-cli, when a vX.Y.Z tag is pushed.
+# See RELEASING.md. Do not create the tag until NPM_TOKEN exists.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # gh release create
+  id-token: write # npm provenance
+
+concurrency:
+  group: release-cli
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Check tag matches both package versions
+        id: version
+        run: |
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME must look like v0.1.2 (three numeric parts, no prerelease)."
+            exit 1
+          fi
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          CLI_VERSION=$(node -p "require('./packages/cli/package.json').version")
+          CORE_VERSION=$(node -p "require('./packages/core/package.json').version")
+          echo "tag=$TAG_VERSION cli=$CLI_VERSION core=$CORE_VERSION"
+          if [ "$TAG_VERSION" != "$CLI_VERSION" ] || [ "$TAG_VERSION" != "$CORE_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME must match aeorank-cli ($CLI_VERSION) and @aeorank/core ($CORE_VERSION)"
+            exit 1
+          fi
+          echo "version=$CLI_VERSION" >> "$GITHUB_OUTPUT"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Test @aeorank/core
+        run: pnpm --filter @aeorank/core test
+      - name: Build @aeorank/core
+        run: pnpm --filter @aeorank/core build
+
+      - name: Test aeorank-cli
+        run: pnpm --filter aeorank-cli test
+      - name: Build aeorank-cli
+        run: pnpm --filter aeorank-cli build
+
+      - name: Check built CLI reports the release version
+        env:
+          EXPECTED: ${{ steps.version.outputs.version }}
+        run: |
+          ACTUAL=$(node packages/cli/dist/index.js -V)
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::dist/index.js -V printed '$ACTUAL', expected '$EXPECTED'"
+            exit 1
+          fi
+
+      - name: Check packed CLI depends on the published core version
+        env:
+          EXPECTED: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          pnpm --filter aeorank-cli pack --pack-destination "$RUNNER_TEMP/pack"
+          tar -xzf "$RUNNER_TEMP"/pack/aeorank-cli-*.tgz -C "$RUNNER_TEMP/pack"
+          node -e "
+            const p = require(process.env.RUNNER_TEMP + '/pack/package/package.json');
+            const raw = JSON.stringify(p);
+            if (raw.includes('workspace:')) {
+              console.error('::error::Packed manifest still contains workspace:');
+              process.exit(1);
+            }
+            const core = (p.dependencies || {})['@aeorank/core'];
+            if (core !== process.env.EXPECTED) {
+              console.error('::error::Packed CLI must depend on @aeorank/core@' + process.env.EXPECTED + ', got ' + core);
+              process.exit(1);
+            }
+          "
+
+      - name: Publish @aeorank/core
+        run: pnpm --filter @aeorank/core publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Publish aeorank-cli
+        run: pnpm --filter aeorank-cli publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "aeorank ${{ steps.version.outputs.version }}" \
+            --notes "Published [@aeorank/core@${{ steps.version.outputs.version }}](https://www.npmjs.com/package/@aeorank/core/v/${{ steps.version.outputs.version }}) and [aeorank-cli@${{ steps.version.outputs.version }}](https://www.npmjs.com/package/aeorank-cli/v/${{ steps.version.outputs.version }}) to npm. Core is published first. See [CHANGELOG.md](https://github.com/vinpatel/aeorank/blob/$GITHUB_REF_NAME/CHANGELOG.md)."

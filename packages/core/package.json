@@ -1,6 +1,16 @@
 {
 	"name": "@aeorank/core",
-	"version": "0.0.1",
+	"version": "0.1.2",
+	"description": "AEO scoring and file generation used by aeorank-cli.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/vinpatel/aeorank.git",
+		"directory": "packages/core"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
 	"type": "module",
 	"private": false,
 	"exports": {
@@ -13,9 +23,7 @@
 	"main": "./dist/index.cjs",
 	"module": "./dist/index.js",
 	"types": "./dist/index.d.ts",
-	"files": [
-		"dist"
-	],
+	"files": ["dist"],
 	"scripts": {
 		"build": "tsup",
 		"test": "vitest run",

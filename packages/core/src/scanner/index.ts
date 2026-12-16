@@ -1,10 +1,15 @@
 import pLimit from "p-limit";
-import { DEFAULT_CONFIG, MAX_CRAWL_DELAY, SCAN_TIME_BUDGET_MS } from "../constants.js";
+import {
+	DEFAULT_CONFIG,
+	MAX_CRAWL_DELAY,
+	SCAN_TIME_BUDGET_MS,
+	clampMaxPages,
+} from "../constants.js";
 import type { ScanConfig, ScanMeta, ScanResult, ScannedPage } from "../types.js";
 import { discoverUrls } from "./discovery.js";
 import { type FetcherFn, createFetcher } from "./fetcher.js";
 import { parsePage } from "./parser.js";
-import { parseRobotsTxt } from "./robots.js";
+import { parseRobotsTxt, sitemapUrlsFromRobots } from "./robots.js";
 
 export { parsePage } from "./parser.js";
 export { parseRobotsTxt } from "./robots.js";
@@ -21,7 +26,11 @@ export async function scanUrl(
 	config?: Partial<ScanConfig>,
 	customFetcher?: FetcherFn,
 ): Promise<{ pages: ScannedPage[]; meta: ScanMeta }> {
-	const mergedConfig = { ...DEFAULT_CONFIG, ...config };
+	const mergedConfig = {
+		...DEFAULT_CONFIG,
+		...config,
+		maxPages: clampMaxPages(config?.maxPages ?? DEFAULT_CONFIG.maxPages),
+	};
 	const startTime = performance.now();
 	const origin = new URL(url).origin;
 
@@ -72,13 +81,18 @@ export async function scanUrl(
 	// Cap maxPages based on time budget when crawl delay is active
 	let effectiveMaxPages = mergedConfig.maxPages;
 	if (crawlDelay > 0) {
-		const avgFetchMs = (mergedConfig.timeout / 2) + (crawlDelay * 1000);
+		const avgFetchMs = mergedConfig.timeout / 2 + crawlDelay * 1000;
 		const pagesPerBatch = mergedConfig.concurrency;
 		const batchTime = avgFetchMs;
 		const maxBatches = Math.floor(SCAN_TIME_BUDGET_MS / batchTime);
 		effectiveMaxPages = Math.min(effectiveMaxPages, Math.max(maxBatches * pagesPerBatch, 10));
 	}
-	const { urls, cachedPages, sitemapLastmods } = await discoverUrls(url, scanFetcher, effectiveMaxPages);
+	const { urls, cachedPages, sitemapLastmods, sitemapXml } = await discoverUrls(
+		url,
+		scanFetcher,
+		effectiveMaxPages,
+		{ sitemapUrls: sitemapUrlsFromRobots(url, robotsContent) },
+	);
 
 	// Step 5: Fetch remaining pages concurrently (skip already-cached ones)
 	const pages: ScannedPage[] = [...cachedPages.values()];
@@ -129,7 +143,7 @@ export async function scanUrl(
 			crawlerAccess: robotsInfo.crawlerAccess,
 			crawlDelay: robotsInfo.crawlDelay,
 		},
-		sitemapXml: null,
+		sitemapXml,
 		existingLlmsTxt,
 		platform,
 		responseTimeMs: totalResponseTime,

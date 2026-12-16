@@ -1,5 +1,7 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import pLimit from "p-limit";
-import { DEFAULT_CONFIG } from "../constants.js";
+import { DEFAULT_CONFIG, MAX_RESPONSE_BYTES } from "../constants.js";
 import type { ScanConfig } from "../types.js";
 
 export interface FetchResult {
@@ -7,52 +9,266 @@ export interface FetchResult {
 	status: number;
 	headers: Record<string, string>;
 	responseTimeMs: number;
+	/** True when the body was longer than the byte cap and only the prefix was kept. */
+	truncated?: boolean;
 }
 
 export type FetcherFn = (url: string) => Promise<FetchResult>;
 
 const MAX_RETRIES = 3;
+const MAX_REDIRECTS = 5;
 const RETRY_CODES = new Set([429, 503]);
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
-// SSRF defense: validate URL before fetching. Only allow http/https, and
-// (unless opted out) block requests to loopback / link-local / RFC1918
-// address literals so a user-supplied URL can't be used to reach internal
-// metadata services or intranet hosts.
-const PRIVATE_HOSTNAME_RES: readonly RegExp[] = [
-	/^localhost$/i,
-	/\.localhost$/i,
-	/^127\./,
-	/^10\./,
-	/^192\.168\./,
-	/^172\.(1[6-9]|2\d|3[01])\./,
-	/^169\.254\./,
-	/^0\./,
-	/^\[::1\]$/,
-	/^\[::\]$/,
-	/^\[fc[0-9a-f]{2}:/i,
-	/^\[fd[0-9a-f]{2}:/i,
-	/^\[fe[89ab][0-9a-f]:/i,
-];
+class BlockedUrlError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "BlockedUrlError";
+	}
+}
 
-function assertFetchableUrl(rawUrl: string, allowPrivate: boolean): string {
+/**
+ * SSRF defense. `new URL` normalizes decimal, octal, and hex IPv4 (and
+ * IPv4-mapped IPv6) before this check. DNS is checked when a lookup succeeds.
+ * A name can still rebind to a private address after the lookup and before
+ * the connection; this does not pin the resolved address.
+ */
+export function assertFetchableUrl(rawUrl: string, allowPrivate: boolean): string {
 	let parsed: URL;
 	try {
 		parsed = new URL(rawUrl);
 	} catch {
-		throw new Error(`Invalid URL: ${rawUrl}`);
+		throw new BlockedUrlError(`Invalid URL: ${rawUrl}`);
 	}
 	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-		throw new Error(`Unsupported protocol: ${parsed.protocol}`);
+		throw new BlockedUrlError(`Unsupported protocol: ${parsed.protocol}`);
 	}
-	if (!allowPrivate) {
-		const host = parsed.hostname.toLowerCase();
-		for (const re of PRIVATE_HOSTNAME_RES) {
-			if (re.test(host) || re.test(`[${host}]`)) {
-				throw new Error(`Private/loopback addresses are not allowed: ${host}`);
-			}
-		}
+	if (!allowPrivate && isBlockedHost(parsed.hostname)) {
+		throw new BlockedUrlError(`Private/loopback addresses are not allowed: ${parsed.hostname}`);
 	}
 	return parsed.toString();
+}
+
+function isBlockedHost(hostname: string): boolean {
+	const raw = hostname.trim().toLowerCase().replace(/\.$/, "");
+	if (raw === "localhost" || raw.endsWith(".localhost")) return true;
+	const host = raw.startsWith("[") && raw.endsWith("]") ? raw.slice(1, -1) : raw;
+	if (host.includes(":")) return isBlockedIPv6(host);
+	const v4 = ipv4ToInt(host);
+	return v4 !== null && isBlockedIPv4(v4);
+}
+
+function ipv4ToInt(host: string): number | null {
+	const parts = host.split(".");
+	if (parts.length !== 4) return null;
+	const nums = parts.map((part) => {
+		if (!/^\d{1,3}$/.test(part)) return Number.NaN;
+		return Number(part);
+	});
+	if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+	return ((nums[0] << 24) | (nums[1] << 16) | (nums[2] << 8) | nums[3]) >>> 0;
+}
+
+function isBlockedIPv4(ip: number): boolean {
+	const inCidr = (base: number, bits: number) => {
+		const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+		return (ip & mask) === (base & mask);
+	};
+	return (
+		inCidr(0, 8) ||
+		inCidr(0x0a000000, 8) ||
+		inCidr(0x64400000, 10) ||
+		inCidr(0x7f000000, 8) ||
+		inCidr(0xa9fe0000, 16) ||
+		inCidr(0xac100000, 12) ||
+		inCidr(0xc0a80000, 16)
+	);
+}
+
+function isBlockedIPv6(host: string): boolean {
+	const groups = expandIPv6(host);
+	if (!groups) return true;
+	if (groups.every((g, i) => g === 0 || (i === 7 && g === 1))) return true;
+	if (groups.every((g) => g === 0)) return true;
+	if ((groups[0] & 0xfe00) === 0xfc00) return true;
+	if ((groups[0] & 0xffc0) === 0xfe80) return true;
+	const embedded = embeddedIPv4(groups);
+	return embedded !== null && isBlockedIPv4(embedded);
+}
+
+/** IPv4-mapped (::ffff:0:0/96) and IPv4-compatible (::/96) addresses. */
+function embeddedIPv4(groups: number[]): number | null {
+	const headEmpty = groups.slice(0, 5).every((g) => g === 0);
+	if (!headEmpty) return null;
+	if (groups[5] === 0xffff || groups[5] === 0) {
+		return ((groups[6] << 16) | groups[7]) >>> 0;
+	}
+	return null;
+}
+
+function expandIPv6(host: string): number[] | null {
+	let body = host.toLowerCase();
+	let v4: number | null = null;
+	const lastColon = body.lastIndexOf(":");
+	if (lastColon >= 0 && body.slice(lastColon + 1).includes(".")) {
+		v4 = ipv4ToInt(body.slice(lastColon + 1));
+		if (v4 === null) return null;
+		body = body.slice(0, lastColon);
+	}
+	const halves = body.split("::");
+	if (halves.length > 2) return null;
+	const parseSide = (side: string) => {
+		if (!side) return [] as number[];
+		const parts = side.split(":");
+		if (parts.some((part) => !/^[0-9a-f]{1,4}$/i.test(part))) return null;
+		return parts.map((part) => Number.parseInt(part, 16));
+	};
+	const left = parseSide(halves[0] ?? "");
+	const right = halves.length === 2 ? parseSide(halves[1] ?? "") : [];
+	if (!left || !right) return null;
+	const tail = v4 === null ? [] : [(v4 >>> 16) & 0xffff, v4 & 0xffff];
+	const missing = 8 - left.length - right.length - tail.length;
+	if (halves.length === 1) {
+		if (missing !== 0) return null;
+	} else if (missing < 1 && !(halves[0] === "" && halves[1] === "" && missing === 0)) {
+		if (missing < 0) return null;
+	}
+	if (halves.length === 2 && missing < 0) return null;
+	const zeros = halves.length === 2 ? Array<number>(Math.max(missing, 0)).fill(0) : [];
+	const groups = [...left, ...zeros, ...right, ...tail];
+	if (groups.length !== 8) return null;
+	return groups;
+}
+
+async function assertResolvedPublic(hostname: string, allowPrivate: boolean): Promise<void> {
+	if (allowPrivate) return;
+	const bare =
+		hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;
+	if (isIP(bare)) return;
+	try {
+		const records = await lookup(bare, { all: true, verbatim: true });
+		for (const record of records) {
+			if (isBlockedHost(record.address)) {
+				throw new BlockedUrlError(`Private/loopback addresses are not allowed: ${record.address}`);
+			}
+		}
+	} catch (error) {
+		if (error instanceof BlockedUrlError) throw error;
+		// Lookup failed. The literal check already ran. This does not stop a name
+		// from rebinding to a private address after this lookup.
+	}
+}
+
+async function prepareUrl(rawUrl: string, allowPrivate: boolean): Promise<string> {
+	const safe = assertFetchableUrl(rawUrl, allowPrivate);
+	await assertResolvedPublic(new URL(safe).hostname, allowPrivate);
+	return safe;
+}
+
+/**
+ * Read a response body up to `maxBytes`. The rest of the stream is cancelled so a
+ * multi-megabyte page or sitemap cannot be buffered whole.
+ */
+export async function readResponseBody(
+	response: Response,
+	maxBytes: number,
+): Promise<{ text: string; truncated: boolean }> {
+	const declared = Number(response.headers.get("content-length"));
+	const declaredOver = Number.isFinite(declared) && declared > maxBytes;
+	const reader = response.body?.getReader();
+	if (!reader) {
+		const text = await response.text();
+		if (text.length <= maxBytes && !declaredOver) return { text, truncated: false };
+		return { text: text.slice(0, maxBytes), truncated: true };
+	}
+
+	const chunks: Uint8Array[] = [];
+	let received = 0;
+	let truncated = declaredOver;
+	try {
+		while (received < maxBytes) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			if (!value || value.byteLength === 0) continue;
+			if (received + value.byteLength > maxBytes) {
+				chunks.push(value.subarray(0, maxBytes - received));
+				received = maxBytes;
+				truncated = true;
+				break;
+			}
+			chunks.push(value);
+			received += value.byteLength;
+		}
+	} finally {
+		await reader.cancel().catch(() => {});
+	}
+
+	const merged = new Uint8Array(received);
+	let offset = 0;
+	for (const chunk of chunks) {
+		merged.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return { text: new TextDecoder().decode(merged), truncated };
+}
+
+/** Resolve `fetcher(url)` or return null when it exceeds `timeoutMs`. */
+export async function fetchWithin(
+	fetcher: FetcherFn,
+	url: string,
+	timeoutMs: number,
+): Promise<FetchResult | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([
+			fetcher(url),
+			new Promise<FetchResult>((_, reject) => {
+				timer = setTimeout(() => reject(new Error("sitemap fetch timed out")), timeoutMs);
+			}),
+		]);
+	} catch {
+		return null;
+	} finally {
+		if (timer) clearTimeout(timer);
+	}
+}
+
+async function fetchChecked(
+	startUrl: string,
+	allowPrivate: boolean,
+	init: { headers: Record<string, string>; signal: AbortSignal },
+): Promise<Response | "blocked"> {
+	let current: string;
+	try {
+		current = await prepareUrl(startUrl, allowPrivate);
+	} catch (error) {
+		if (error instanceof BlockedUrlError) return "blocked";
+		throw error;
+	}
+
+	// Caller-supplied public URLs are the scan target. prepareUrl already rejected
+	// non-http(s) schemes and private, loopback, link-local, and CGNAT addresses.
+	let response = await fetch(current, { ...init, redirect: "manual" }); // codeql[js/request-forgery]
+	for (let followed = 0; followed < MAX_REDIRECTS; followed++) {
+		if (!REDIRECT_STATUSES.has(response.status)) return response;
+		const location = response.headers.get("location");
+		await response.body?.cancel().catch(() => {});
+		if (!location) return response;
+		let next: string;
+		try {
+			next = await prepareUrl(new URL(location, current).toString(), allowPrivate);
+		} catch (error) {
+			if (error instanceof BlockedUrlError) return "blocked";
+			throw error;
+		}
+		current = next;
+		response = await fetch(current, { ...init, redirect: "manual" }); // codeql[js/request-forgery]
+	}
+	if (REDIRECT_STATUSES.has(response.status)) {
+		await response.body?.cancel().catch(() => {});
+		return "blocked";
+	}
+	return response;
 }
 
 /** Create a rate-limited fetcher function */
@@ -65,13 +281,6 @@ export function createFetcher(config: Partial<ScanConfig> = {}, crawlDelay = 0):
 
 	return (url: string) =>
 		limit(async () => {
-			let safeUrl: string;
-			try {
-				safeUrl = assertFetchableUrl(url, allowPrivate);
-			} catch {
-				return { html: "", status: 0, headers: {}, responseTimeMs: 0 };
-			}
-
 			if (delay > 0) {
 				await new Promise((resolve) => setTimeout(resolve, delay));
 			}
@@ -79,30 +288,32 @@ export function createFetcher(config: Partial<ScanConfig> = {}, crawlDelay = 0):
 			for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
 				try {
 					const start = performance.now();
-					const response = await fetch(safeUrl, {
-						headers: {
-							"User-Agent": mergedConfig.userAgent,
-						},
+					const outcome = await fetchChecked(url, allowPrivate, {
+						headers: { "User-Agent": mergedConfig.userAgent },
 						signal: AbortSignal.timeout(mergedConfig.timeout),
-						redirect: "follow",
 					});
+					if (outcome === "blocked") {
+						return { html: "", status: 0, headers: {}, responseTimeMs: 0 };
+					}
 
 					const responseTimeMs = Math.round(performance.now() - start);
-
-					if (RETRY_CODES.has(response.status) && attempt < MAX_RETRIES) {
+					if (RETRY_CODES.has(outcome.status) && attempt < MAX_RETRIES) {
+						await outcome.body?.cancel().catch(() => {});
 						const backoff = 2 ** attempt * 1000;
 						await new Promise((resolve) => setTimeout(resolve, backoff));
 						continue;
 					}
 
-					const html = await response.text();
 					const headers: Record<string, string> = {};
-					response.headers.forEach((value, key) => {
+					outcome.headers.forEach((value, key) => {
 						headers[key] = value;
 					});
-
-					return { html, status: response.status, headers, responseTimeMs };
-				} catch {
+					const { text: html, truncated } = await readResponseBody(outcome, MAX_RESPONSE_BYTES);
+					return { html, status: outcome.status, headers, responseTimeMs, truncated };
+				} catch (error) {
+					if (error instanceof BlockedUrlError) {
+						return { html: "", status: 0, headers: {}, responseTimeMs: 0 };
+					}
 					if (attempt === MAX_RETRIES) {
 						return { html: "", status: 0, headers: {}, responseTimeMs: 0 };
 					}

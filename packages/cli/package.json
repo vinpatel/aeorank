@@ -1,10 +1,37 @@
 {
 	"name": "aeorank-cli",
-	"version": "0.1.1",
+	"version": "0.1.2",
+	"description": "Score any website for AI-engine visibility (AEO) across 36 dimensions and generate llms.txt, schema.json, CLAUDE.md and other fix files.",
+	"license": "MIT",
+	"homepage": "https://aeorank.dev",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/vinpatel/aeorank.git",
+		"directory": "packages/cli"
+	},
+	"bugs": {
+		"url": "https://github.com/vinpatel/aeorank/issues"
+	},
+	"keywords": [
+		"aeo",
+		"answer-engine-optimization",
+		"geo",
+		"generative-engine-optimization",
+		"ai-search",
+		"llms.txt",
+		"seo",
+		"schema.org",
+		"robots.txt",
+		"cli"
+	],
 	"private": false,
 	"type": "module",
 	"bin": {
+		"aeorank": "dist/index.js",
 		"aeorank-cli": "dist/index.js"
+	},
+	"publishConfig": {
+		"access": "public"
 	},
 	"exports": {
 		".": {

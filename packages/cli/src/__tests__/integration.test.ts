@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { emptyCrawlerScanFields, type ScanResult } from "@aeorank/core";
+import { type ScanResult, emptyCrawlerScanFields } from "@aeorank/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock @aeorank/core
@@ -237,6 +237,7 @@ describe("CLI Integration Tests", () => {
 			"--format",
 			"json",
 			"--no-files",
+			"--no-report",
 		]);
 
 		// Find the JSON result in log calls
@@ -286,7 +287,7 @@ describe("CLI Integration Tests", () => {
 	it("CLI-04: invalid URL error includes actionable suggestion", async () => {
 		const { scanCommand } = await import("../commands/scan.js");
 
-		await scanCommand.parseAsync(["node", "scan", "not-a-url", "--no-files"]);
+		await scanCommand.parseAsync(["node", "scan", "not-a-url", "--no-files", "--no-report"]);
 
 		expect(exitSpy).toHaveBeenCalledWith(1);
 		const allErrors = errorSpy.mock.calls.map((c) => stripAnsi(String(c[0]))).join("\n");
@@ -299,7 +300,13 @@ describe("CLI Integration Tests", () => {
 
 		const { scanCommand } = await import("../commands/scan.js");
 
-		await scanCommand.parseAsync(["node", "scan", "https://example.com", "--no-files"]);
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--no-files",
+			"--no-report",
+		]);
 
 		expect(exitSpy).toHaveBeenCalledWith(1);
 		const allErrors = errorSpy.mock.calls.map((c) => stripAnsi(String(c[0]))).join("\n");
@@ -313,7 +320,13 @@ describe("CLI Integration Tests", () => {
 
 		const { scanCommand } = await import("../commands/scan.js");
 
-		await scanCommand.parseAsync(["node", "scan", "https://example.com", "--no-files"]);
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--no-files",
+			"--no-report",
+		]);
 
 		expect(exitSpy).toHaveBeenCalledWith(1);
 		const allOutput = errorSpy.mock.calls.map((c) => String(c[0])).join("\n");
@@ -324,7 +337,13 @@ describe("CLI Integration Tests", () => {
 	it("CLI-05: dimension output includes percentage weight labels", async () => {
 		const { scanCommand } = await import("../commands/scan.js");
 
-		await scanCommand.parseAsync(["node", "scan", "https://example.com", "--no-files"]);
+		await scanCommand.parseAsync([
+			"node",
+			"scan",
+			"https://example.com",
+			"--no-files",
+			"--no-report",
+		]);
 
 		const allOutput = logSpy.mock.calls.map((c) => stripAnsi(String(c[0]))).join("\n");
 
@@ -362,6 +381,7 @@ describe("CLI Integration Tests", () => {
 			"--output",
 			outputDir,
 			"--no-files",
+			"--no-report",
 		]);
 
 		expect(existsSync(outputDir)).toBe(false);
