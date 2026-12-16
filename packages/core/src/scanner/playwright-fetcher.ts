@@ -1,7 +1,7 @@
 import pLimit from "p-limit";
 import { DEFAULT_CONFIG } from "../constants.js";
 import type { ScanConfig } from "../types.js";
-import type { FetchResult, FetcherFn } from "./fetcher.js";
+import { type FetchResult, type FetcherFn, assertFetchableUrl } from "./fetcher.js";
 
 /**
  * Creates a Playwright-based fetcher that renders JavaScript before returning HTML.
@@ -17,6 +17,7 @@ export async function createPlaywrightFetcher(
 	const mergedConfig = { ...DEFAULT_CONFIG, ...config };
 	const limit = pLimit(Math.min(mergedConfig.concurrency, 3)); // Browser tabs are heavier
 	const delay = Math.max(crawlDelay * 1000, 0);
+	const allowPrivate = mergedConfig.allowPrivateHosts ?? false;
 
 	// Dynamic import — playwright is an optional peer dependency
 	let chromium: typeof import("playwright").chromium;
@@ -43,7 +44,22 @@ export async function createPlaywrightFetcher(
 
 			const page = await context.newPage();
 			try {
+				try {
+					assertFetchableUrl(url, allowPrivate);
+				} catch {
+					return { html: "", status: 0, headers: {}, responseTimeMs: 0 };
+				}
 				const start = performance.now();
+				if (typeof page.route === "function") {
+					await page.route("**/*", async (route) => {
+						try {
+							assertFetchableUrl(route.request().url(), allowPrivate);
+							await route.continue();
+						} catch {
+							await route.abort();
+						}
+					});
+				}
 				const response = await page.goto(url, {
 					waitUntil: "networkidle",
 					timeout: mergedConfig.timeout,

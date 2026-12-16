@@ -9,6 +9,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are tagged 
 
 ## Unreleased
 
+- QStash worker routes reject missing or invalid signatures and refuse to run when signing keys are unset.
+- HTTP fetches no longer follow a redirect onto a private, loopback, or link-local address.
 - Sitemap Presence reads `/sitemap.xml`, `Sitemap:` lines in robots.txt, and a bounded sitemap index. A found sitemap is no longer discarded before scoring.
 - Scans cap response bodies, links per page, sitemap-index children, and the page budget so a huge or hostile page ends as a partial result instead of running out of memory.
 
