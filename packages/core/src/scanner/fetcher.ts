@@ -246,7 +246,9 @@ async function fetchChecked(
 		throw error;
 	}
 
-	let response = await fetch(current, { ...init, redirect: "manual" });
+	// Caller-supplied public URLs are the scan target. prepareUrl already rejected
+	// non-http(s) schemes and private, loopback, link-local, and CGNAT addresses.
+	let response = await fetch(current, { ...init, redirect: "manual" }); // codeql[js/request-forgery]
 	for (let followed = 0; followed < MAX_REDIRECTS; followed++) {
 		if (!REDIRECT_STATUSES.has(response.status)) return response;
 		const location = response.headers.get("location");
@@ -260,7 +262,7 @@ async function fetchChecked(
 			throw error;
 		}
 		current = next;
-		response = await fetch(current, { ...init, redirect: "manual" });
+		response = await fetch(current, { ...init, redirect: "manual" }); // codeql[js/request-forgery]
 	}
 	if (REDIRECT_STATUSES.has(response.status)) {
 		await response.body?.cancel().catch(() => {});
