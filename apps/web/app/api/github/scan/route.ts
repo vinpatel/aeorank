@@ -1,8 +1,8 @@
 import { createCheckRun, getInstallationToken, upsertPrComment } from "@/lib/github-app";
 import { renderCrawlerMarkdown, resolveAeoCheck } from "@/lib/github-check";
+import { authorizeQStashRequest } from "@/lib/qstash-auth";
 import { scan } from "@aeorank/core";
 import * as Sentry from "@sentry/nextjs";
-import { Receiver } from "@upstash/qstash";
 import { NextResponse } from "next/server";
 
 // Public route — QStash callbacks are unauthenticated HTTP
@@ -19,27 +19,8 @@ interface GitHubScanPayload {
 
 export async function POST(request: Request) {
 	const body = await request.text();
-
-	// Verify QStash signature
-	const currentKey = process.env.QSTASH_CURRENT_SIGNING_KEY;
-	const nextKey = process.env.QSTASH_NEXT_SIGNING_KEY;
-
-	if (currentKey && nextKey) {
-		try {
-			const receiver = new Receiver({
-				currentSigningKey: currentKey,
-				nextSigningKey: nextKey,
-			});
-			const signature = request.headers.get("upstash-signature") ?? "";
-			const isValid = await receiver.verify({ signature, body });
-			if (!isValid) {
-				return NextResponse.json({ error: "Invalid QStash signature" }, { status: 401 });
-			}
-		} catch (verifyErr) {
-			console.error("QStash signature verification error (continuing):", verifyErr);
-			Sentry.captureException(verifyErr, { tags: { source: "github-scan-qstash-verify" } });
-		}
-	}
+	const auth = await authorizeQStashRequest(request, body);
+	if (!auth.ok) return auth.response;
 
 	let payload: GitHubScanPayload;
 	try {
@@ -173,26 +154,23 @@ async function createInProgressCheckRun(
 		throw new Error(`Invalid GitHub owner/repo: ${owner}/${repo}`);
 	}
 
-	const response = await fetch(
-		`https://api.github.com/repos/${owner}/${repo}/check-runs`,
-		{
-			method: "POST",
-			headers: {
-				Authorization: `token ${token}`,
-				Accept: "application/vnd.github+json",
-				"X-GitHub-Api-Version": "2022-11-28",
-			},
-			body: JSON.stringify({
-				head_sha: headSha,
-				name: "AEOrank Score",
-				status: "in_progress",
-				output: {
-					title: "Scanning...",
-					summary: "AEOrank is scanning your site for AI visibility.",
-				},
-			}),
+	const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/check-runs`, {
+		method: "POST",
+		headers: {
+			Authorization: `token ${token}`,
+			Accept: "application/vnd.github+json",
+			"X-GitHub-Api-Version": "2022-11-28",
 		},
-	);
+		body: JSON.stringify({
+			head_sha: headSha,
+			name: "AEOrank Score",
+			status: "in_progress",
+			output: {
+				title: "Scanning...",
+				summary: "AEOrank is scanning your site for AI visibility.",
+			},
+		}),
+	});
 
 	if (!response.ok) {
 		const error = await response.text();
