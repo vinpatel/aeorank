@@ -189,6 +189,18 @@ function buildValidatedUrl(
 	return `${protocol}//${host}${portSuffix}${path}${search}`;
 }
 
+/** Barrier checked immediately before fetch. True only for an http(s) URL with a safe host. */
+function isSafePublicUrl(url: string, allowPrivate: boolean): boolean {
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		return false;
+	}
+	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+	return isSafeHostname(parsed.hostname, allowPrivate);
+}
+
 /**
  * Validate `rawUrl` and return a newly constructed http(s) URL.
  * Null means the target is not safe to fetch.
@@ -281,6 +293,27 @@ export async function fetchWithin(
 	}
 }
 
+async function fetchIfSafe(
+	candidate: string,
+	allowPrivate: boolean,
+	init: { headers: Record<string, string>; signal: AbortSignal },
+): Promise<Response | "blocked"> {
+	if (!isSafePublicUrl(candidate, allowPrivate)) return "blocked";
+	const parsed = new URL(candidate);
+	if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "blocked";
+	const protocol = parsed.protocol === "https:" ? "https:" : "http:";
+	if (!isSafeHostname(parsed.hostname, allowPrivate)) return "blocked";
+	const safe = buildValidatedUrl(
+		protocol,
+		parsed.hostname,
+		parsed.port,
+		parsed.pathname,
+		parsed.search,
+	);
+	if (!isSafePublicUrl(safe, allowPrivate)) return "blocked";
+	return fetch(safe, { ...init, redirect: "manual" });
+}
+
 async function fetchChecked(
 	startUrl: string,
 	allowPrivate: boolean,
@@ -289,7 +322,8 @@ async function fetchChecked(
 	const initial = await prepareUrl(startUrl, allowPrivate);
 	if (initial === null) return "blocked";
 	let current = initial;
-	let response = await fetch(current, { ...init, redirect: "manual" });
+	let response = await fetchIfSafe(current, allowPrivate, init);
+	if (response === "blocked") return "blocked";
 	for (let followed = 0; followed < MAX_REDIRECTS; followed++) {
 		if (!REDIRECT_STATUSES.has(response.status)) return response;
 		const location = response.headers.get("location");
@@ -298,7 +332,8 @@ async function fetchChecked(
 		const next = await prepareUrl(new URL(location, current).toString(), allowPrivate);
 		if (next === null) return "blocked";
 		current = next;
-		response = await fetch(current, { ...init, redirect: "manual" });
+		response = await fetchIfSafe(current, allowPrivate, init);
+		if (response === "blocked") return "blocked";
 	}
 	if (REDIRECT_STATUSES.has(response.status)) {
 		await response.body?.cancel().catch(() => {});
