@@ -1,0 +1,3 @@
+[one-test]
+pass = "pnpm exec nx test loop"
+typecheck = "pnpm exec nx run-many -t build"

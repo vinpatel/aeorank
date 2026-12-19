@@ -1,0 +1,43 @@
+{% if lens == 'domain' %}
+Land the drafted content as pages.
+
+Page formats — content page, any depth under `domains/`:
+
+```markdown
+---
+type: Domain | Subsystem
+title: [Name]
+description: [one-line what this page IS]
+donts: [what this page is NOT about]
+parent: [<path from domains>/] # subsystem pages only
+timestamp: YYYY-MM-DD
+---
+
+# [Name]
+
+> [one-line description]
+
+## Problem                     # 3–5 sentences
+## Architecture                # net-state; ### depth as content requires
+## Anti-patterns               # table: Anti-pattern | Why it fails | Correct approach | Source
+## Contradictions
+## Related
+## Evolution                   # Date | ADR | Key Decision | Change (two sentences)
+## Research                    # ### per alternative; omit if none
+## Implementation References
+```
+
+Domain hub — `<slug>/index.md`, structurally identical at any depth: frontmatter, Problem, `## Subsystems` catalog (direct children only; `<slug>.md` = subsystem, `<slug>/index.md` = sub-domain), optional domain-spanning Research. Nothing else lives on a hub.
+
+K-depth links: K = folder levels below `domains/`. Concepts: `../`×(K+1) + `concepts/`; ADR sources: the relative path from the page to `{{ adrs }}`; sibling domain: `../`×K + `<slug>.md`; parent hub: `index.md`. Never hardcode depth — count K per page.
+
+Folder routing: route every content item to its best-fit leaf (traverse sub-domain folders; never default to a hub) — Architecture, Anti-patterns, Contradictions, Related, Evolution, Implementation References → leaf; Problem and Subsystems catalog → hub; Research → leaf unless genuinely domain-spanning. Never split a row.
+
+Walk ancestors, creating missing hubs as thin shells. Promotion is autonomous: a content page covering ≥3 subsystems AND exceeding 150 lines → folder + thin hub, child subsystem pages, parent catalog link → `<slug>/index.md`, original deleted; recurses. Re-render every hub in the touched subtree as a thin shell — stray content redistributed to its best-fit leaf; catalogs reconcile against disk.
+{% elseif lens == 'concept' %}
+Land the filtered drafts at `{{ okf }}/concepts/<slug>.md`.
+
+Used In: a domain already listed → append the linked ADR to its parenthetical; a new domain from the classification → add `- [domain](../domains/<domain>.md) ([ADR-XXXXX](…))`. Evolution: upsert the row (Date | ADR | Key Decision | Change — two sentences). Pattern Description stays net-state present tense.
+{% else %}
+This step requires the lens param. Reload with `params: { lens: 'domain' }` or `params: { lens: 'concept' }`.
+{% endif %}

@@ -1,0 +1,14 @@
+Run the mechanical linter on every page you touched:
+
+    python3 {{ adrs }}/tools/lint_mechanical.py --json <page paths from {{ okf }}/>
+
+Fix every finding in the page files — mechanical fixes only:
+
+- `e.g.` → "for example"; spaced em dashes unspaced or restructured.
+- Bold run-in labels → heading depth or plain prose.
+- `"None detected."` / `"None documented."` stand alone — strip trailing prose.
+- Over-length sentences and paragraphs — compress by rewriting shorter, never dropping facts.
+- Code blocks back inside 3–5 lines; raw source paths out of Problem/Architecture/Pattern Description.
+- Frontmatter: missing fields filled from the page's own content; blockquote equals `description`.
+
+Re-run until the linter reports zero failures for your pages. Max three rounds. A finding you cannot fix mechanically is a judgment failure — fix the page, not the threshold. Unresolved findings are blockers; never silently absorbed.

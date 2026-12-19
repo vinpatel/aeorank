@@ -1,0 +1,43 @@
+Merge the stitched tree, concept deltas and spec results into `{{ okf }}/index.md`. Upsert touched nodes, apply deletes, keep every untouched node. Never re-render from this run's deltas alone.
+
+No valid delta → fail: `Index update failed: missing or invalid delta payload. Run explicit full rebuild.` Touch nothing.
+
+Read the existing file, apply the deltas, write it whole:
+
+```markdown
+---
+okf_version: '0.1'
+---
+
+# ADR Wiki Index
+
+_Last compiled: [today]_
+_Total ADRs processed: [N]_
+_Total wiki pages: [N]_
+
+## [<name>](domains/<root-slug>.md)
+
+<description>
+_Not about: <donts>_
+
+### [<name>](domains/<root-slug>/<child-slug>.md)
+
+<description>
+_Not about: <donts>_
+
+## Concepts
+
+- [<concept-slug>](concepts/<concept-slug>.md) — <description>. _Not about: <donts>_
+
+## Specs
+
+- [<spec-slug>](specs/<spec-slug>.md) — <one-line summary>
+```
+
+- One `##` per root, sorted by slug; one `###` per direct child. Deeper levels never render here.
+- Link, description and `_Not about:` of a touched node come from its delta. Hubs link `<slug>/index.md`; subsystems link `<slug>.md`.
+- `## Concepts`: flat, sorted by slug, from the concept deltas.
+- `## Specs`: flat, sorted by slug. A synced spec takes slug and summary from the specs report; an untouched spec keeps its line verbatim.
+- `_Total wiki pages_` = every node in this file. `_Total ADRs processed_` = distinct `processed:` values in `{{ okf }}/log.md`, plus this run's.
+
+Never glob or read `{{ okf }}/**`.

@@ -1,0 +1,30 @@
+Specs: list the folder for `specs/` — each `.md` classifies independently of the ADR's type (explorations sync specs; audits skip everything). Read each H1 only; match content against `## Specs` in `{{ okf }}/index.md` — the summary is the signal, not the slug: match → `revision` at that entry's slug; no match → `new`; unclear → `ambiguous`.
+
+Route every document: a role from its summary, an owning domain leaf — every document routes somewhere, nothing is dropped.
+
+| Role        | Documents                                      | Routed to                                                        |
+| ----------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| net-state   | `*changelog*`                                  | owning leaf — Architecture source                                |
+| decision    | `*proposal*`                                   | owning leaf — chosen approach + rejected options                 |
+| exploration | `*discovery*`, `*taxonomy*`, `*routes*`        | owning leaf — Research                                           |
+| execution   | `*backend-plan*`, `*frontend-plan*`            | owning leaf — Architecture mechanics + Implementation References |
+| findings    | `*diagnosis*`, `*report*`, `*recommendations*` | owning leaf — Anti-patterns/Contradictions                       |
+| reference   | `*simulation*`                                 | Implementation References link only                              |
+| spec        | `specs/*`                                      | the specs workflow                                               |
+
+Return the classification contract, exactly:
+
+```json
+{
+  "type": "decision | exploration | audit",
+  "adr": "ADR number",
+  "domains": ["<root-slug>", { "<root-slug>": { "<child-slug>": {} } }],
+  "concepts": ["assigned concept slugs"],
+  "specs": [{ "file": "specs/01-intake-path.md", "slug": "intake-path", "action": "new" }],
+  "introduces": { "<root-slug>": { "description": "one-line what it IS", "donts": "what it is NOT about" } },
+  "documents": { "<leaf-slug>": ["01-discovery.md", "04-backend-plan.md"] },
+  "notes": "context the next workflow should know"
+}
+```
+
+Omit `domains`, `concepts`, `documents`, `specs` when Type is audit; omit `introduces` when empty. Human answers land verbatim in `domains` and `concepts`.

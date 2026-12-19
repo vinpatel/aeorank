@@ -1,0 +1,44 @@
+<frame>
+  Every checklist item provides engine correctness. Check each item against three frames:
+  - context: the worker holds the right facts at the right step. Nothing stale, nothing missing.
+  - drift: the session holds no noise beyond the step.
+  - gamification: the worker works this step. The next step stays unseen.
+  - forward referencing: a page that mentions a step which has not flown points at facts nobody holds. The worker invents them.
+</frame>
+
+- [ ] The loop
+  - [ ] The pages sit at the confirmed target folder: the scope's base + `/quantm/workflows/` + the confirmed name, under the confirmed parent when the routine is not `new`.
+  - [ ] Every confirmed step name is one page and one matching charter `name`.
+  - [ ] Frontmatter `description` field is not a tutorial about the internals of the workflow. the text is short, one sentence of what the workflow automates.
+{% if kind == 'refine' %}
+  - [ ] The refinement landed: every correction visible, nothing else moved.
+  - [ ] A removed step is gone: no page, no node.
+{% else %}
+  - [ ] No page is outside the picture.
+{% endif %}
+- [ ] The charter
+  - [ ] Each line on the charter earns its place. Each sentence qualifies the rulebook laid by `instruct`.
+  - [ ] It carries `identity`, `forbidden`, `mission`, and the `<workflow>` block, in that order.
+  - [ ] Extra sections serve execution.
+  - [ ] The frontmatter is the confirmed description, verbatim.
+  - [ ] `kind: inline` is present for `inline` and absent for `agent`.
+  - [ ] The steps are a `<workflow>` block.
+    - [ ] Every step, condition, and cycle carries `order`.
+    - [ ] A dynamic step is self-closing: `name` and `order` only, its instruction lives in its page.
+    - [ ] A step with `inline="true"` carries an instructional and complete body.
+    - [ ] Names are kebab case.
+  - [ ] Every section between `mission` and `<workflow>` serves execution.
+  - [ ] The charter flies the job with no step page open.
+  - [ ] Its control follows the spec read at step 1: nesting, condition forms, closure authority, exits, and sides.
+- [ ] Each step page
+  - [ ] It stands at its step.
+  - [ ] It carries no content from another step. It mentions no step that has not flown.
+  - [ ] It carries no frontmatter.
+  - [ ] Each line on the page earns its place. Each sentence qualifies the rulebook laid by `instruct`.
+  - [ ] It carries `objectives`, or `objective` when there is one; `frame` only when the vantage changes.
+  - [ ] Its body is prose or steps, never both.
+  - [ ] A verification step's list is a markdown checklist.
+  - [ ] Every other list is wrapped in xml tags named for what the list represents.
+  - [ ] Its control follows the spec read at step 1: nesting, condition forms, closure authority, exits, and sides.
+
+Anything unchecked goes back to the step that wrote it with the reason; three failed passes halt with the page, the fault, and what was tried.

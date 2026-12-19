@@ -1,0 +1,16 @@
+Load the format: `leap({ name: "lean", routine: "bugfix", step: "format" })`.
+
+Write the diagnosis at the claimed path, under the `krisp` discipline.
+
+Make sure the written file exists.
+
+Return the delivery contract:
+
+```json
+{
+  "status": "done",
+  "payload": { "type": "diagnosis", "path": "<the diagnosis's path in the record folder>" },
+  "summary": "<root cause in one line, fix direction in one line>",
+  "brief": "<dense two-line record>"
+}
+```

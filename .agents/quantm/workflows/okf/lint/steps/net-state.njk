@@ -1,0 +1,25 @@
+- [ ] Resolve current reality (chronological fold)
+  - [ ] Order source inputs chronologically (page revisions, dated sections, ADRs, or `supersedes` links)
+  - [ ] Fold updates sequentially (`t0 -> tn`) into active state (components, boundaries, patterns)
+  - [ ] Track a tombstone list of everything superseded, deprecated, or removed along the timeline
+
+- [ ] `## Architecture` and `## Pattern Description` describe current reality only
+  - [ ] Scope check to `## Architecture` (if present)
+  - [ ] Scope check to `## Pattern Description` (if present)
+  - [ ] No superseded structures narrated as current (checked against tombstone list)
+  - [ ] No removed structures narrated as current (checked against tombstone list)
+  - [ ] No deprecated structures narrated in present tense as active
+  - [ ] No implicit or paraphrased references to tombstoned structures without literal lint phrases
+
+- [ ] No prose implying implementation sequence
+  - [ ] No explicit sequence phrases ("the initial version", "the first iteration", "v1", "phase 1")
+  - [ ] No implicit evolutionary framing ("originally built as", "used to", "later migrated to", "previously")
+
+- [ ] Diagrams, where present, are mermaid
+  - [ ] Detect all diagrams on the page (ASCII art, Draw.io/Gliffy macros, PlantUML, Graphviz, SVG, embedded images)
+  - [ ] Verify every detected diagram is a valid ```` ```mermaid ```` block
+
+- [ ] Overridden patterns have been removed from the architecture and patterns
+  - [ ] Identify all patterns overridden across the timeline
+  - [ ] Confirm overridden patterns are completely absent from `## Architecture` (not footnoted or marked deprecated)
+  - [ ] Confirm overridden patterns are completely absent from `## Pattern Description` (not footnoted or marked deprecated)

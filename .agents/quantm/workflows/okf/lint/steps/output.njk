@@ -1,0 +1,14 @@
+Return exactly this JSON — no prose around it:
+
+```json
+{
+  "page": "<page path>",
+  "shape": "hub | content | concept | spec",
+  "verdict": "PASS | FAIL",
+  "findings": [
+    { "step": "meta | problem | shape | net-state | leakage | evolution | research", "issue": "what failed", "must": "what must change" }
+  ]
+}
+```
+
+`verdict: "PASS"` → `"findings": []`. One finding per failure, `step` naming the family.
