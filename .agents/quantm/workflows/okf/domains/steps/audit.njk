@@ -1,0 +1,28 @@
+Audit every touched page against the whole page:
+
+- Net-state present tense; no journey narrative; superseded content out of `## Architecture`.
+- Heading depth (`###`, `####`) — never bold labels.
+- `## Problem` 3–5 sentences, no ADR actors, no solution leakage.
+- `## Evolution` four columns, rows scope-gated to description + `donts`.
+- Anti-patterns subtle and traceable; no false contradictions.
+- Content inside frontmatter `donts`; out-of-scope detail cross-linked in `## Related`.
+- Description and blockquote: what the document covers, in domain vocabulary.
+- Anti-patterns and Evolution sourced from ADR findings — never from the run's own events.
+- Folder domains: hubs hold only Problem, Subsystems, and domain-spanning Research; subsystem pages self-contained.
+
+Fix what fails and re-check; unresolved failures are blockers, never silently absorbed.
+
+Report — outcome: pages created, pages updated, deferred arcs, resolved arcs, contradictions flagged. Artifacts: the Index Delta contract, exactly:
+
+```json
+{
+  "domains": {
+    "upsert": [{ "path": "<root>/<child>", "parent": "<root>", "kind": "root | subdomain | subsystem", "slug": "<slug>", "link": "domains/<path>.md | /index.md", "summary": "one-line from frontmatter description", "not_about": "donts from frontmatter", "adrs": ["00001"] }],
+    "delete": ["<full path>"]
+  },
+  "concepts": { "upsert": [], "delete": [] },
+  "discovered": { "domains": [], "concepts": [] }
+}
+```
+
+One upsert entry per touched node — the target leaf and any created or updated ancestor hub; `adrs` lists every current ADR of the node; `concepts` stays empty on a domain run. The compiler stitches the tree and validates the contract — invalid fails fast. Blockers: unresolved audit failures, open questions.

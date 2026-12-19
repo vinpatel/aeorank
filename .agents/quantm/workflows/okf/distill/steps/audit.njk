@@ -1,0 +1,21 @@
+{% if lens != 'domain' and lens != 'concept' %}
+This step requires the lens param. Reload with `params: { lens: 'domain' }` or `params: { lens: 'concept' }`.
+{% else %}
+Audit every touched page against the whole page:
+
+- Net-state present tense; no journey narrative; superseded content out of the active section.
+- Heading depth (`###`, `####`) — never bold labels.
+- `## Problem` 3–5 sentences, no ADR actors, no solution leakage.
+- `## Evolution` four columns, rows scope-gated to description + `donts`.
+- Anti-patterns subtle and traceable; no false contradictions.
+- Content inside frontmatter `donts`; out-of-scope detail cross-linked in `## Related`.
+- Anti-patterns and Evolution sourced from ADR findings — never from the run's own events.
+{% if lens == 'domain' %}
+- Folder domains: hubs hold only Problem, Subsystems, and domain-spanning Research; subsystem pages self-contained.
+- Description and blockquote: what the document covers, in domain vocabulary.
+{% else %}
+- No domain leakage outside `## Used In`; density holds.
+{% endif %}
+
+Fix what fails and re-check; unresolved failures are blockers, never silently absorbed.
+{% endif %}

@@ -1,0 +1,114 @@
+## Control Grammar
+
+The flywheel's control-flow vocabulary. Three constructs: `step` for sequence, `cycle` for guarded repetition, `condition` for declared selection.
+
+Conditions in attributes are checkable statements in charter language, never expressions. There is no evaluator. The grammar omits nothing. An instance omits what its flow cannot hit.
+
+Nesting rules: `condition` branches and `cycle` bodies may hold `step`, `condition`, or `cycle`—except **`cycle` MUST NOT nest within another `cycle`** (neither directly nor through a `condition`). Repetition spanning documents is written one arc per document, joined by handoff payloads.
+
+### Steps
+
+Levers: `name` (identity and dynamic instruction key), `order` (sequence position), `inline` (optional `"true"`; suppresses dynamic instruction loading), `halt` (optional charter-language reason; terminates the workflow after this step completes).
+
+Default behavior (`inline` omitted): the control plane loads instructions dynamically for `step.name` and **discards the `<step>` body** at execution time. Missing instructions fail loudly rather than falling back to the body.
+
+Inline behavior (`inline="true"`): no dynamic lookup occurs; the `<step>` body **is** the complete instruction.
+
+Termination (`halt="..."`): executes the step, then halts the workflow immediately with the declared reason—no subsequent steps, cycle rounds, or outer flows run.
+
+| Failure mode                           | Lever that prevents it                            |
+| -------------------------------------- | ------------------------------------------------- |
+| ordering drift / skipped work          | `order`                                           |
+| lookup mismatch                        | `name`                                            |
+| chatty body overriding dynamic prompt  | `inline` omitted discards body by rule            |
+| silent fallback on missing prompt      | dynamic load fails loudly instead of reading body |
+| over-fetching / bloat on trivial steps | `inline="true"` seals body as instruction         |
+| post-abort fallthrough                 | `halt` terminates workflow after step             |
+
+### Cycles
+
+Levers: `each` (optional; bounded set in charter language, iterated one item per round with the control plane owning the cursor), `until` (closure statement + authority; optional when `each` is present), `carry` (state across the session or round boundary), `resume` (optional; re-entry point and delta rule for rounds after the first), `limit` (maximum rounds), `overflow` (fires at limit: halt, escalate, degrade).
+
+Round lifecycle:
+
+- **Without `each`:** round 1 runs internal elements from the top. Round end evaluates `until`. Met exits to the next step. Unmet under `limit` re-enters per `resume`, or at the first internal element when `resume` is absent. Unmet at `limit` fires `overflow`.
+- **With `each`:** the control plane binds one item per round. If `until` is omitted, exhaustion of `each` closes the cycle (control plane as closure authority). If both `each` and `until` are present, whichever hits first closes the cycle. Exceeding `limit` fires `overflow`.
+- **On `halt`:** if any step inside the cycle triggers `halt="..."`, the workflow terminates immediately without evaluating `until` or continuing to further rounds.
+
+Cycle rules: `until` names its closure authority. The worker inside the cycle cannot declare its own closure. Cycles MUST NOT nest within another cycle.
+
+| Failure mode                      | Lever that prevents it             |
+| --------------------------------- | ---------------------------------- |
+| early exit                        | closure authority named in `until` |
+| spin                              | `until` is one checkable statement |
+| skipped or double-processed items | `each` (control-plane cursor)      |
+| lost state across sessions        | `carry`                            |
+| blind redo                        | `resume` delta rule                |
+| runaway                           | `limit` + `overflow`               |
+
+### Conditions
+
+Two forms, two behaviors. Never mix them.
+
+Guarding form: `<condition guard="..." order="...">` holds child elements (`step`, `cycle`, `condition`) directly and MUST NOT contain `<when>` or `<default>`. The guard is one checkable statement. When the guard holds, the branch runs. When no match, the flow continues past the condition.
+
+Selecting form: `<condition order="...">` has **no** `guard` attribute and holds `<when guard="...">` children plus `<default>` (MUST NOT hold bare `step` or `cycle` directly). Guards evaluate in declared order. The first true guard runs its branch. When no guard is true, `default` runs. Exactly one branch runs.
+
+Condition rules: conditions guard or select. Cycles repeat.
+
+| Failure mode         | Lever that prevents it                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| improvised branching | guards name every path                                                                          |
+| silent fallthrough   | the selecting form carries `default`; the guarding form skips by construction                   |
+| ambiguous precedence | first match in declared order                                                                   |
+| form confusion       | guarding carries `guard` + direct children; selecting omits `guard` + uses `<when>`/`<default>` |
+
+### Unified Example
+
+```xml
+<workflow>
+  <!-- Default: loads dynamic instruction for "ingest" from its step page; self-closing -->
+  <step name="ingest" order="1"/>
+
+  <!-- Selecting condition: no guard on <condition>; <when> + <default> required -->
+  <condition order="2">
+    <when guard="the diff only touches documentation">
+      <step name="lint-docs" order="1" inline="true"
+            halt="documentation-only change verified; no code audit required">
+        Run the markdown link checker on changed files and emit the report.
+      </step>
+    </when>
+    <default>
+      <step name="index-targets" order="1"/>
+    </default>
+  </condition>
+
+  <!-- Cycle with each + until (short-circuit), nesting a guarding condition and halt -->
+  <cycle name="audit-files" order="3"
+         each="every code file in the diff"
+         until="a blocking defect is confirmed"
+         carry="accumulated findings across files"
+         limit="20"
+         overflow="escalate remaining unreviewed files to human reviewer">
+    <step name="inspect-file" order="1"/>
+    <condition guard="the current file cannot be parsed or lacks required context" order="2">
+      <step name="escalate-unreadable" order="1" inline="true"
+            halt="blocked on unreadable or ungrounded file">
+        Emit the file path and missing premise untouched.
+      </step>
+    </condition>
+    <step name="record-finding" order="3" inline="true">
+      Append any confirmed defects for the current file to the carry; otherwise record clean.
+    </step>
+  </cycle>
+
+  <!-- Guarding condition: guard attribute on <condition>; direct child step -->
+  <condition guard="findings exist in the carry" order="4">
+    <step name="draft-remediation" order="1">propose minimal patches for recorded findings</step>
+  </condition>
+
+  <step name="publish" order="5" inline="true">
+    Emit the final review summary and verdict from the carry.
+  </step>
+</workflow>
+```

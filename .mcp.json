@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "quantm": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@quantm.io/loop"
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+`steps/<name>.md` for one confirmed step, named exactly as the charter names it, in kebab case.
+
+No frontmatter.
+
+`frame` when the step reads the work from another vantage point than the charter's.
+
+`objectives` for the success criteria; `objective` when there is exactly one.
+
+The body is prose or steps, never both.
+
+A verification step's list is a markdown checklist: `- [ ]` per item.
+
+Every other list is wrapped in xml tags named for what the list represents.
+
+The page carries everything its step needs. It references no step that has not flown.
+
+{% if kind == 'refine' %}
+An added step: a new page. A refined step: the correction's lines land in the page; untouched lines stay byte-identical. A removed step: the page is deleted.
+{% endif %}
+
+The spec read before this step is the only authority on control shape; repeat nothing it states. Grammar sits where the work branches, repeats, or stops early, with `order` on every condition and cycle. Grammar is not required.
+
+The loop folder is the confirmed name; the page name is one of the confirmed step names.

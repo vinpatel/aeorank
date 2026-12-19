@@ -1,0 +1,11 @@
+Reconcile `{{ okf }}/curator.md` with the deferred and resolved arcs in the domain reports. Deferred → add a row under its heading, creating the heading when missing. Resolved → delete its row. No arcs → touch nothing.
+
+```markdown
+## [domain: <domain-slug> | concept: <concept-slug>]
+
+| Arc | Introduced by | Status | Notes |
+| --- | --- | --- | --- |
+| [arc description] | ADR-NNNNN | deferred | [notes] |
+```
+
+Keep the frontmatter, title, blockquote and every untouched section exactly as written. Delete a heading left with no rows.

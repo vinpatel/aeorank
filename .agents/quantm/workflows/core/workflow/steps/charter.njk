@@ -1,0 +1,22 @@
+`charter.md` at the target, standing alone. The target folder: the scope's base (`.agents` for `project`, `~/.agents` for `machine`) + `/quantm/workflows/` + the confirmed name, under the confirmed parent workflow's folder when the routine is not `new`.
+
+Frontmatter: `description:` — the confirmed description, verbatim; `kind: inline` for `inline`, no `kind` key for `agent`.
+
+Sections, in this order:
+
+- `identity` — who the worker is and its one job.
+- `forbidden` — the acts never taken, the territory never entered, the scope never exceeded.
+- `mission` — what this charter aims to achieve, and what the result stands on.
+- Extra sections only as execution needs.
+
+Then the `<workflow>` block: the confirmed steps named exactly as their pages, `order` on every step, condition, and cycle.
+
+Name later steps. Carry none of their content. A dynamic step is self-closing: `name` and `order` only, its instruction lives in its page. A step with `inline="true"` carries its body: instructional and complete. Names are kebab case: a picture id written with `_` names the page with `-`.
+
+{% if kind == 'refine' %}
+Apply the corrections to the existing charter: an added step lands as a node and a page, a removed step leaves the block with its page deleted and `order` renumbered around the gap, a refined step takes the correction's lines. The frontmatter stays unless a correction touches it. Untouched lines stay byte-identical.
+{% endif %}
+
+The spec read at step 1 is the only authority on control shape; omit what this charter cannot reach.
+
+Every `name` is one of the confirmed step names; every part carries `order`.

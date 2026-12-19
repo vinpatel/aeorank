@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "quantm": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@quantm.io/loop"
+        ]
+      }
+    }
+  }
+}
