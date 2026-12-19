@@ -26,6 +26,7 @@
   <a href="https://github.com/apps/aeorank">GitHub App</a>
 </p>
 
+<!-- Pinned to aeorank-cli@0.1.1 because every claim on this page (12 dimensions, 8 files, no crawler-gate flag) describes that release. Drop or bump the pin, in every occurrence, only once a newer version is on npm and those claims are re-checked against it. -->
 ```bash
 npx aeorank-cli@0.1.1 scan https://your-site.com
 ```
