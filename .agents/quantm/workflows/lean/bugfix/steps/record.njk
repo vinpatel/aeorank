@@ -1,0 +1,8 @@
+The diagnosis lands in a record folder that exists before the first line is written.
+
+- The commission names a preceding document: its record is the record, used verbatim. No search.
+- Otherwise an existing record: `docs { search }` for its subject. A hit is that record; read it with `docs { show }`.
+- Otherwise: `docs { next }` with the work's slug. The returned name is the record folder, used verbatim.
+- The diagnosis document: `docs { next }` with that record and the name `{name}-diagnosis` — `{name}` the preceding document's name when given, else the record's slug. The returned name is the file, used verbatim — `{nn}-{name}-diagnosis.md`.
+
+Never a second record for a subject that already has one.

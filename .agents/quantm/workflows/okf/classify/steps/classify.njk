@@ -1,0 +1,13 @@
+Detect the type:
+
+- **audit** — the folder measures current state against best practices or project standards → Type: audit; nothing else classifies.
+- **exploration** — the folder contains NONE of: `*changelog*`, `execution.md`, `close-out-proposal.md`.
+- **decision** — the folder contains ANY of them.
+
+A domain EXISTS — a concrete artifact that owns its code, identity surviving mechanism swaps; a column. A concept RECURS across ≥2 domains — a how, not a what; a row.
+
+Shortlist 1–4 candidate nodes by lexical overlap with the ADR framing; never scan every node. Decision-membership test per candidate, at its own level, against description + `_Not about:_`: makes an architectural decision about the node's entities, contracts, or operating semantics → member; merely uses the node as plumbing → skip. `_Not about:_` is the compilers' focus boundary, not a rejection gate — skip only an ADR entirely about a `_Not about:` concern with zero in-node decision. Conflict or uncertain → ask the human.
+
+Traps: a tightly-keyworded ADR sequence with no vertical center is a concept, not a domain; dependency ≠ membership; extension = membership. Target the most specific EXISTING node — sub-domains never originate here. Then scan concepts: which does this ADR introduce or extend?
+
+New ROOT domain or concept where nothing fits → ask the human for slug + display name, one-line description, donts; carry them in `introduces`. A human verdict relays verbatim — type stays your own determination.

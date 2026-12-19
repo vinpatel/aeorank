@@ -1,0 +1,15 @@
+Project the classification, then spawn the specialists. A specialist sees only its slice — never the whole contract.
+
+Flatten `domains` to leaf paths: a bare `<root-slug>` is a leaf; `{ "<root-slug>": { "<child-slug>": {} } }` is `<root-slug>/<child-slug>`; deeper nesting appends segments.
+
+Spawn, in one fan-out:
+
+- the domains workflow once per leaf path — `domains on <folder>`, carrying that leaf's routed documents, the target leaf path, and the projected classification: only that leaf's `domains` entry, only specs routed to it, only notes mentioning it
+- the concepts workflow once per concept — `concepts on <folder>`, carrying the concept slug, its routed documents, and the projected classification with `domains` reduced to the slugs classified for that concept
+- the specs workflow once — `specs on <folder>`, carrying the spec actions from the classification
+
+Parallel across distinct parents; sequential within a shared parent — two compilations editing one parent hub's catalog must not race. Every report must carry its contract; an invalid or missing Index Delta fails fast: `Delegation failed: missing or invalid Index Delta.`
+
+Removed routing — when `{{ okf }}/removed.md` exists: read it with `{{ okf }}/index.md`, map each `## [source-slug] → [target-slug]` heading to its targets, spawn the matching workflow per slug with `{{ okf }}/removed.md` as the folder path, then delete `{{ okf }}/removed.md`. Never spawn the classifier for this; never ask.
+
+Discovery routing — one round, no recursion: slugs in a delta's `discovered` that the classification missed spawn the matching workflow, Type inherited verbatim, same validation.

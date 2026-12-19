@@ -1,0 +1,15 @@
+Walk the evidence through the code, from the surface to the cause, and read the archive around it.
+
+- Start at the top frame of the trace or the exact symptom in the report.
+- Open every file it names; resolve every frame to a real line.
+- The surface frame is the symptom; the deepest frame still this codebase's doing sits near the cause.
+- Continue until the path in the code is complete.
+
+Enrichment goes through the tools, never by path:
+
+- `okfs { search }` for the failing subject, its error text, and its terms; read a hit with `okfs { show }`.
+- `docs { search }` for earlier diagnoses and specs on the same surface; read a hit with `docs { show }`.
+- No read of a bundle or a records folder. The tools are the only door.
+- A missing archive does not stop the trace; the code and the evidence carry it.
+
+Every claim traces to something read: a file and line, the evidence text, or a reproduction you ran. An unresolved frame says so.

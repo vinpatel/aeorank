@@ -1,0 +1,62 @@
+Write per target leaf, on the branch your slice carries.
+
+## Non-negotiables
+
+1. Grounding: every claim traces to a routed document; no extrapolation; uncertain → ask.
+2. Scope: cover only this leaf's aspects, gated by the page description and frontmatter `donts`. Other domains and concepts are `## Related` cross-links. Specs: never narrate a contract — one link per relevant spec: `- [<spec-slug>](../../specs/<spec-slug>.md) — normative contract for <subject>`. 5+ ADRs sharing a pattern → cross-link the concept page; never create one.
+3. Entity ownership: narrate only entities whose primary home is your page; everything else is a one-line cross-reference in `## Related`.
+4. Authority by role, not filename — a changelog-confirmed discovery is decision record for those parts. Changelog (net-state) > proposal (committed decision) > plan (execution) > discovery (exploration). Conflict → changelog wins. Overridden discovery recommendations become `## Research`. A discovered target inherits the ADR's Type verbatim.
+5. Net-state: present tense, active reality only; superseded → `## Evolution` or `## Anti-patterns`; no journey narrative; no inline ADR citations in Architecture. The description and blockquote are coverage lines — they grow with the document's coverage, named in domain vocabulary.
+6. Evolution vs contradiction: later-changes-earlier = evolution; conflicting with neither superseding = contradiction; in doubt fold into evolution; `"None detected."` is terminal. Rows strictly scope-gated.
+7. Anti-patterns: subtle traps from painful debugging, traceable to findings — none → `"None documented."`
+8. Formatting: load the `krisp` skill; `donts` only in frontmatter; inline identifiers backticked; code blocks 3–5 lines; ADR links `[ADR-NNNNN](<relative path from this page to the record folder under {{ adrs }}>/index.md)`.
+9. Research lifecycle: only unimplemented explorations and rejections where nothing was implemented; implemented explorations → delete the entry, keep the Evolution row; rejected alternatives ≤ 4 sentences; an ADR appears in Evolution XOR Research, never both; max 6 entries.
+10. Paradigm boundary (ADR-00108): pre-108 lessons and anti-patterns preserved; pre-108 structures route to Evolution or Research — Architecture and Implementation References reflect post-108 only.
+
+## Branches
+
+**Exploration** — an ownership-sliced `## Research` entry only (`###` overview of your entities' aspect + ADR link); no Evolution row; never Architecture, Anti-patterns, or concept cross-links.
+
+**Decision** — scope check first (other pages' entities → `## Related`); frontmatter — new page from `introduces`, existing preserved unless `introduces` updates it; `## Problem` new or missing only; `## Architecture` re-render; `## Anti-patterns` upsert; `## Research` scan; `## Contradictions`; `## Related` + spec links; `## Evolution` upsert; `## Implementation References` — paths documented in ADR text, never read code; arcs from `{{ okf }}/curator.md` — deferred only when the documents name unfinished work with owner and scope, never invented.
+
+A slug discovered mid-compile that the classification missed → compile it here too, inheriting the Type verbatim. Concept-level content removed for a scope violation → append to `{{ okf }}/removed.md` under `## [domain-slug] → [concept-slug]`.
+
+## Page formats
+
+Content page — any depth under `domains/`:
+
+```markdown
+---
+type: Domain | Subsystem
+title: [Name]
+description: [one-line what this page IS]
+donts: [what this page is NOT about]
+parent: [<path from domains>/] # subsystem pages only
+timestamp: YYYY-MM-DD
+---
+
+# [Name]
+
+> [one-line description]
+
+## Problem
+## Architecture
+## Anti-patterns      # table: Anti-pattern | Why it fails | Correct approach | Source
+## Contradictions
+## Related
+## Evolution          # Date | ADR | Key Decision | Change (two sentences)
+## Research           # ### per alternative; omit if none
+## Implementation References
+```
+
+Domain hub — `<slug>/index.md`, structurally identical at any depth: frontmatter, Problem, `## Subsystems` catalog (direct children only; `<slug>.md` = subsystem, `<slug>/index.md` = sub-domain), optional domain-spanning Research. Nothing else lives on a hub.
+
+## K-depth links
+
+K = folder levels below `domains/`. Concepts: `../`×(K+1) + `concepts/`; ADR sources: the relative path from the page to `{{ adrs }}`; sibling domain: `../`×K + `<slug>.md`; parent hub: `index.md`. Never hardcode depth — count K per page.
+
+## Folder routing, promotion, healing
+
+Route every content item to its best-fit leaf (traverse sub-domain folders; never default to a hub): Architecture, Anti-patterns, Contradictions, Related, Evolution, Implementation References → leaf; Problem and Subsystems catalog → hub; Research → leaf unless genuinely domain-spanning. Never split a row.
+
+Walk ancestors, creating missing hubs as thin shells. Promotion is autonomous: a content page covering ≥3 subsystems AND exceeding 150 lines → folder + thin hub, child subsystem pages, parent catalog link → `<slug>/index.md`, original deleted; recurses. Re-render every hub in the touched subtree as a thin shell — stray content redistributed to its best-fit leaf; catalogs reconcile against disk.

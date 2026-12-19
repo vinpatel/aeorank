@@ -1,0 +1,30 @@
+Draft the page at `{{ okf }}/concepts/<slug>.md` — general mechanics only, written for any domain.
+
+Grounding: every claim traces to a routed document. The concept OWNS mechanics — structure, creation, key invariant, contract shape; domain consumption belongs in domain pages, cross-referenced never narrated. Net-state: Pattern Description reflects implemented mechanisms only, per changelog — proposed-but-unbuilt options are not the pattern; when one option among several proposed was implemented, state why, grounded in ADR rationale, never fabricated. A discovery's "Selected" is a recommendation — overridden, it becomes Research. Decision alternatives ≠ Research: unchosen options of an implemented decision fold one sentence into Pattern Description or into Anti-patterns; Research holds only unimplemented explorations and rejections where nothing was implemented. `donts` stay frontmatter-only, never discussed in the body.
+
+Load the `krisp` skill. Style: inline identifiers backticked; no ADR citations in Pattern Description — Evolution handles traceability; ADR references always links — `[ADR-NNNNN](<relative path from this page to the record folder under {{ adrs }}>/index.md)`, the number→slug mapping built by listing `{{ adrs }}/`; code blocks 3–5 lines.
+
+Skeleton:
+
+```markdown
+---
+type: Concept
+title: [Concept Name]
+description: [one-line pattern description]
+donts: [what this concept is NOT about]
+timestamp: YYYY-MM-DD
+---
+
+# [Concept Name]
+
+> [one-line pattern description]
+
+## Problem              # 3–5 sentences, general consumption, no single domain
+## Pattern Description  # mechanism, contracts, composition — ### depth as content requires
+## Anti-patterns        # - **Name**: why it fails. Correct approach. ([ADR-XXXXX](…))
+## Variations           # cross-domain differences, or "No cross-domain variations yet."
+## Used In              # - [domain](../domains/<domain>.md) ([ADR-XXXXX](…))
+## Evolution            # Date | ADR | Key Decision | Change
+## Research             # ### per unimplemented alternative, 3–6 sentences; omit if none
+## Related
+```

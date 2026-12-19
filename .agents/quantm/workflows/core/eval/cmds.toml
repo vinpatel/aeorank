@@ -1,0 +1,6 @@
+# Commands belong to the repo that declares them; this file is the bundled default for opencode.
+# Another harness overrides these at machine or project level - the loop never changes.
+
+[evaluate]
+ledger = "opencode session export <session>"
+jq = "jq <args>"

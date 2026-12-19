@@ -1,0 +1,55 @@
+{% if lens != 'domain' and lens != 'concept' %}
+This step requires the lens param. Reload with `params: { lens: 'domain' }` or `params: { lens: 'concept' }`.
+{% else %}
+Load the `krisp` skill. Style: inline identifiers backticked; no ADR citations in the active section — Evolution handles traceability; ADR references always links — `[ADR-NNNNN](<relative path from this page to the record folder under {{ adrs }}>/index.md)`; code blocks 3–5 lines; `donts` stay frontmatter-only, never discussed in the body.
+
+{% if lens == 'domain' %}
+Draft the content for your target leaf. Grounding: every claim traces to a routed document; no extrapolation; uncertain → ask.
+
+1. Scope: cover only this leaf's aspects, gated by the page description and frontmatter `donts`. Other domains and concepts are `## Related` cross-links. Specs: never narrate a contract — one link per relevant spec: `- [<spec-slug>](../../specs/<spec-slug>.md) — normative contract for <subject>`. 5+ ADRs sharing a pattern → cross-link the concept page; never create one.
+2. Entity ownership: narrate only entities whose primary home is your page; everything else is a one-line cross-reference in `## Related`.
+3. Authority by role, not filename — a changelog-confirmed discovery is decision record for those parts. Changelog (net-state) > proposal (committed decision) > plan (execution) > discovery (exploration). Conflict → changelog wins. Overridden discovery recommendations become `## Research`. A discovered target inherits the ADR's Type verbatim.
+4. Net-state: present tense, active reality only; superseded → `## Evolution` or `## Anti-patterns`; no journey narrative; no inline ADR citations in Architecture. The description and blockquote are coverage lines — they grow with the document's coverage, named in domain vocabulary.
+5. Evolution vs contradiction: later-changes-earlier = evolution; conflicting with neither superseding = contradiction; in doubt fold into evolution; `"None detected."` is terminal. Rows strictly scope-gated.
+6. Anti-patterns: subtle traps from painful debugging, traceable to findings — none → `"None documented."`
+7. Research lifecycle: only unimplemented explorations and rejections where nothing was implemented; implemented explorations → delete the entry, keep the Evolution row; rejected alternatives ≤ 4 sentences; an ADR appears in Evolution XOR Research, never both; max 6 entries.
+8. Paradigm boundary (ADR-00108): pre-108 lessons and anti-patterns preserved; pre-108 structures route to Evolution or Research — Architecture and Implementation References reflect post-108 only.
+
+Branches:
+
+**Exploration** — an ownership-sliced `## Research` entry only (`###` overview of your entities' aspect + ADR link); no Evolution row; never Architecture, Anti-patterns, or concept cross-links.
+
+**Decision** — scope check first (other pages' entities → `## Related`); `## Problem` new or missing only; `## Architecture` re-render; `## Anti-patterns` upsert; `## Research` scan; `## Contradictions`; `## Related` + spec links; `## Evolution` upsert; `## Implementation References` — paths documented in ADR text, never read code; arcs from `{{ okf }}/curator.md` — deferred only when the documents name unfinished work with owner and scope, never invented.
+
+A slug discovered mid-compile that the classification missed → compile it here too, inheriting the Type verbatim. Concept-level content removed for a scope violation → append to `{{ okf }}/removed.md` under `## [domain-slug] → [concept-slug]`.
+{% else %}
+Draft the page at `{{ okf }}/concepts/<slug>.md` — general mechanics only, written for any domain.
+
+The concept OWNS mechanics — structure, creation, key invariant, contract shape; domain consumption belongs in domain pages, cross-referenced never narrated. Net-state: Pattern Description reflects implemented mechanisms only, per changelog — proposed-but-unbuilt options are not the pattern; when one option among several proposed was implemented, state why, grounded in ADR rationale, never fabricated. A discovery's "Selected" is a recommendation — overridden, it becomes Research. Decision alternatives ≠ Research: unchosen options of an implemented decision fold one sentence into Pattern Description or into Anti-patterns; Research holds only unimplemented explorations and rejections where nothing was implemented.
+
+Skeleton:
+
+```markdown
+---
+type: Concept
+title: [Concept Name]
+description: [one-line pattern description]
+donts: [what this concept is NOT about]
+timestamp: YYYY-MM-DD
+---
+
+# [Concept Name]
+
+> [one-line pattern description]
+
+## Problem              # 3–5 sentences, general consumption, no single domain
+## Pattern Description  # mechanism, contracts, composition — ### depth as content requires
+## Anti-patterns        # - **Name**: why it fails. Correct approach. ([ADR-XXXXX](…))
+## Variations           # cross-domain differences, or "No cross-domain variations yet."
+## Used In              # - [domain](../domains/<domain>.md) ([ADR-XXXXX](…))
+## Evolution            # Date | ADR | Key Decision | Change
+## Research             # ### per unimplemented alternative, 3–6 sentences; omit if none
+## Related
+```
+{% endif %}
+{% endif %}
