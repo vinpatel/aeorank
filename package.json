@@ -15,10 +15,10 @@
 		"typecheck": "turbo typecheck"
 	},
 	"devDependencies": {
-		"turbo": "^2.5.0",
-		"typescript": "^5.7.0",
-		"@biomejs/biome": "^1.9.0",
-		"vitest": "^3.2.0"
+		"@biomejs/biome": "^1.9.4",
+		"turbo": "^2.11.17",
+		"typescript": "^5.9.3",
+		"vitest": "^4.1.12"
 	},
 	"pnpm": {
 		"overrides": {
@@ -28,26 +28,29 @@
 			"immutable": ">=3.8.3",
 			"liquidjs": ">=10.25.6",
 			"defu": ">=6.1.7",
-			"vite": "^7.3.2",
+			"vite@>=7.0.0 <7.3.8": "^7.3.8",
 			"picomatch": ">=4.0.4",
 			"serialize-javascript": ">=7.0.5",
 			"path-to-regexp": ">=0.1.13",
 			"axios": ">=1.15.1",
-			"esbuild": ">=0.25.0",
-			"brace-expansion": ">=5.0.5",
+			"esbuild": ">=0.28.1",
+			"brace-expansion": ">=5.0.12",
 			"cookie": ">=0.7.0",
 			"tmp": ">=0.2.5",
 			"markdown-it": ">=14.1.1",
 			"yaml": ">=2.8.3",
 			"follow-redirects": ">=1.16.0",
-			"smol-toml": ">=1.6.1",
+			"smol-toml": ">=1.9.0",
 			"file-type": ">=21.3.1",
 			"h3": ">=1.15.9",
 			"srvx": ">=0.11.13",
 			"unhead": ">=2.1.13",
 			"@sveltejs/kit": ">=2.57.1",
 			"@parcel/reporter-dev-server": ">=2.16.4",
-			"webpack": ">=5.106.2"
+			"webpack": ">=5.106.2",
+			"css-what": "^8.1.0",
+			"glob@>=9.0.0 <14.0.6": "^14.0.6",
+			"minimatch@>=7.0.0 <11.0.8": "^11.0.8"
 		}
 	}
 }
