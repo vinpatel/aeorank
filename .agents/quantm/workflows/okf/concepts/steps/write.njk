@@ -1,0 +1,19 @@
+Land the filtered drafts.
+
+Used In: a domain already listed → append the linked ADR to its parenthetical; a new domain from the classification → add `- [domain](../domains/<domain>.md) ([ADR-XXXXX](…))`. Evolution: upsert the row (Date | ADR | Key Decision | Change — two sentences). Pattern Description stays net-state present tense.
+
+Audit each written page: no domain leakage outside `## Used In`; heading depth, never bold groupings; density holds.
+
+Report — outcome: pages compiled. Artifacts: pages created or updated — slug, summary, donts, used-in domains, adrs — and the Index Delta contract, exactly:
+
+```json
+{
+  "domains": { "upsert": [], "delete": [] },
+  "concepts": {
+    "upsert": [{ "slug": "<slug>", "page_link": "concepts/<slug>.md", "summary": "one-line from frontmatter description", "not_about": "donts from frontmatter", "used_in": ["domains/<domain>.md"] }],
+    "delete": ["<slug>"]
+  }
+}
+```
+
+`used_in` carries the full domain links from the classification. The compiler merges concept deltas flat by `slug` and validates the contract — invalid fails fast. Blockers: unresolved filter conflicts, open questions.

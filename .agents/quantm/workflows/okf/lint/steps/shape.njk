@@ -1,0 +1,9 @@
+Detect the shape: `type: Domain` + `/index.md` or `## Subsystems` → **hub**; `type: Domain` otherwise → **content**; `type: Concept` → **concept**; `type: Spec` → **spec**.
+
+- [ ] Sections appear in relative sequence — optional omitted, present ordered. content: Problem → Architecture → Anti-patterns → Contradictions → Related → Evolution → Research → Implementation References. concept: Problem → Pattern Description → Anti-patterns → Variations → Used In → Evolution → Research → Related. hub: Problem → Subsystems → optional domain-spanning Research.
+- [ ] Hub holds only Problem, Subsystems, and domain-spanning Research.
+- [ ] Hub catalog links are `<slug>.md` (subsystem) or `<slug>/index.md` (sub-domain) — direct children only, never grandchildren.
+- [ ] Content is grouped by `###` depth or deeper — bold is never a heading or separator.
+- [ ] Spec frontmatter carries `type`, `title`, `source`, `timestamp`; `source` resolves to an existing `{{ adrs }}/**/specs` folder.
+- [ ] Spec body: the H1 immediately follows the frontmatter — no added prose or wrapper.
+- [ ] Spec filename unnumbered.

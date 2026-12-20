@@ -1,0 +1,23 @@
+<land>
+  - open `{folder}/index.md`.
+  - missing → create:
+
+    ```
+    # ADR-{number}: {title}
+
+    {feature}
+    Stages: {stages}
+
+    | Document | Summary |
+    |---|---|
+    | [{document}]({document}) | {summary} |
+    ```
+
+  - `{number}` / `{title}` — from the folder's last segment; first 5 digits are the number, suffix → Title Case, hyphens → spaces.
+  - present → the header region is the template's; documents lacking a row append after the last; existing rows stand.
+</land>
+
+<report>
+  - success — `index.md updated: {n} rows in {folder}`; skipped — the forms from read.
+  - blockers — a row that cannot pass filter; a proposal set that contradicts the changelogs.
+</report>

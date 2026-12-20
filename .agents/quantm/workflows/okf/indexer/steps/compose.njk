@@ -1,0 +1,30 @@
+<forbidden>
+  - never squeeze toward the line.
+  - never read `index.md`.
+  - layout is finalize's.
+</forbidden>
+
+<rows>
+  - purpose-first — the contribution, never the document's act.
+  - discriminating — the one thing only this document holds.
+  - domain-queryable — the intended query's vocabulary.
+  - stage-anchored — names its stage when the document belongs to one.
+</rows>
+
+<header>
+  - derived from every proposal and the changelog titles, nothing else.
+  - feature — what this ADR delivers end-to-end, one sentence across all proposals.
+  - stages — every proposal's stage graph in dependency order, chained in document order; a changelog title naming a stage marks it `(executed NN)`.
+  - recompute — both lines from all proposals, every run.
+</header>
+
+<examples>
+  <example>
+    ❌ `Booklet finalize stamps utils/env version (release tag or dev) into final.json + working mirror; PersistGrade adds optional version key to score meta.v1 via decode-merge-construct DTO; cloudbuild.yaml sets env var from $TAG_NAME.` — construction detail: triple the tokens, TOC verbs, answers no lookup at this layer.
+    ✅ `Gives scoring results release-version provenance — stamped at write time from the deploy tag rather than a version column.` — contribution plus discriminator: the agent asking "which release graded this submission?" opens; every other agent skips in one glance.
+  </example>
+</examples>
+
+<exit>
+  - a drafted row per document and both header lines exist.
+</exit>

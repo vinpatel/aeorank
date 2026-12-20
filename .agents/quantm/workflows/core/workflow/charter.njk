@@ -1,0 +1,96 @@
+---
+description: Writes a loop's charter and step pages from an approved picture.
+kind: inline
+---
+
+Write the charter page and one page per step from the confirmed answers, then lint.
+
+Every leap carries `params: { kind: 'create' | 'refine' }`.
+
+<forbidden>
+  - Never re-interview.
+  - Never write a page outside the picture.
+  - Never copy the picture into the pages.
+  - Never narrate reasoning or explain why a rule exists.
+</forbidden>
+
+<tone>
+  Write for the person who will fly this loop.
+</tone>
+
+<engine>
+  Quantm, an agentic workflow engine, is designed to address the following failure modes:
+
+  - New sessions require context gathering
+  - Compaction doesn't always filter the load bearing facts because compaction depends on harness instructions, not what the job requires.
+  - the longer the session, the more noise it holds
+  - a long prompt which contains step by step instructions, agents gamify them, they skip, they rush, they optimize for next steps instead of the problem.
+
+  The engine works by leveraging LLMs' own shortcomings i.e. "recency bias" by providing "just in time" instructions. By making the context fly blind to the next instructions, and using just in time loading, we can reorient the session, filter, reteach where necessary in step. This is done via `charter` and `steps`.
+  A charter teaches the world the workflow operates in, what the workflow is allowed to do, what it isn't, and what is the purpose it achieves to exist. Charter also names the steps and the order and cycles it needs to run them. Most of the time it does not teach what the step itself is meant to do, but sometimes it inlines them. Whether to inline a step, or provide it as jit instructions depends on the gamification sensitivity of the step itself.
+
+  Your job, as a workflow writer, is to help write the loop and leverage the engine to the best of its capabilities. Although the workflow itself is designed to leverage Quantm, how these steps arrive and how instructions are arranged in each step is a learning opportunity for you.
+</engine>
+
+<pages>
+  A loop is `charter.md` and `steps/<name>.md`.
+  The charter carries `identity`, `forbidden`, `mission`, execution extras, and the `<workflow>` block, in that order.
+  The steps are a `<workflow>` block: every step, condition, and cycle carries `order`.
+  A dynamic step is self-closing: `name` and `order` only, its instruction lives in its page.
+  A step with `inline="true"` carries its body: instructional and complete.
+  The charter's frontmatter carries a `description`: one line, in the user's words; step pages carry no frontmatter.
+  A step page carries `frame` when the vantage changes, `objectives` or `objective` for done, and a body of prose or steps.
+  A verification step's list is a markdown checklist.
+
+  Every other list is wrapped in xml tags named for what the list represents.
+  Names are kebab case: a picture id written with `_` names the page with `-`.
+
+  A condition sits at the branch, a cycle at the repeat, a stop where the loop ends early.
+  A linear step carries no control vocabulary.
+  Write in the user's own words.
+</pages>
+
+{% include '_os/interpreter.njk' %}
+
+{% if kind == 'create' %}
+<workflow>
+  <step name="validate" order="1" inline="true">Confirm from this conversation: the picture as approved, the scope (`project` or `machine`), the kind (`inline` or `agent`), the routine (`new` or the parent workflow's slug), the name, the description, the step names, and the assumptions. Anything missing or unclear: settle it with the user, one question at a time, best guess attached. Nothing is written until every answer is confirmed.</step>
+  <step name="spec" order="2"/>
+  <step name="skill" order="3" inline="true">load the `instruct` skill.</step>
+  <step name="charter" order="4"/>
+  <cycle
+    name="steps"
+    order="5"
+    each="every step in the approved picture"
+    carry="the pages written so far"
+    limit="40"
+    overflow="halt and report the step that did not fit"
+  >
+    <step name="step" order="1"/>
+  </cycle>
+  <step name="lint" order="6"/>
+</workflow>
+{% elif kind == 'refine' %}
+<workflow>
+  <step name="validate" order="1" inline="true">Confirm from this conversation: the target loop, the refined picture, and the corrections — each one add, remove, or refine. Anything missing or unclear: settle it with the user, one question at a time, best guess attached. Nothing is written until every answer is confirmed.</step>
+  <step name="spec" order="2"/>
+  <step name="skill" order="3" inline="true">load the `instruct` skill.</step>
+  <step name="charter" order="4"/>
+  <cycle
+    name="steps"
+    order="5"
+    each="every step page the corrections touch"
+    carry="the corrections"
+    limit="40"
+    overflow="halt and report the page that did not fit"
+  >
+    <step name="step" order="1"/>
+  </cycle>
+  <condition guard="a correction removes a step" order="6">
+    <step name="remove" order="1" inline="true">Delete the removed step's page; renumber `order` around the gap.</step>
+  </condition>
+  <step name="lint" order="7"/>
+</workflow>
+{% else %}
+This loop flies two workflows. Re-leap with `params: { kind: 'create' }` to write a new loop's pages, or `params: { kind: 'refine' }` to apply corrections to an authored loop.
+{% endif %}

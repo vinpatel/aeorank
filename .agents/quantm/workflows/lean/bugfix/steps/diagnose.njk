@@ -1,0 +1,9 @@
+Name the cause, not the trigger.
+
+- Trigger: what set it off — this input, this call, this deploy.
+- Cause: the property of the code that made it fatal — the unguarded invariant, the wrong comparison, the missing await.
+- The reference that proves the cause: file, line, and the evidence line it explains.
+
+State the fix direction: what must change and in which construct, concrete enough that no one re-investigates. A fix of one or two lines is stated exactly as written. No drive-by refactors. A latent bug noticed while tracing is one line, not a second investigation.
+
+A cause outside the codebase — environment, data, a third party — is a finding: what was traced, what the code ruled out, what the external cause must be.
