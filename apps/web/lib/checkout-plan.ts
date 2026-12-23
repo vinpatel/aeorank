@@ -97,3 +97,24 @@ export function checkoutAliasRedirects(): {
 		permanent: false as const,
 	}));
 }
+
+/** Where Stripe's customer portal sends the user back to. */
+export function billingPortalReturnUrl(): string {
+	return `${resolveCheckoutAppUrl()}${CANONICAL_CHECKOUT_PATH}`;
+}
+
+/** Stripe subscription statuses that still hold a paid subscription open. */
+export const LIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due"] as const;
+
+/**
+ * True when the user already has a paid subscription in Stripe that has not
+ * ended. `past_due` counts: the subscription still exists and Stripe is
+ * retrying payment, so a second checkout would create a duplicate.
+ */
+export function hasLivePaidSubscription(
+	row: { plan?: string | null; status?: string | null } | null | undefined,
+): boolean {
+	if (!row?.status) return false;
+	if (!(LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(row.status)) return false;
+	return normalizeSubscriptionPlan(row.plan) !== "free";
+}
