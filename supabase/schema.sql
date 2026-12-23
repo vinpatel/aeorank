@@ -127,6 +127,6 @@ create index scans_status_idx on scans(status);
 create index subscriptions_user_id_idx on subscriptions(user_id);
 
 -- ============================================================
--- API KEYS + ALERTS (see migrations/0002_api_keys_alerts.sql)
+-- API KEYS + ALERTS (see migrations/0003_api_keys_alerts.sql)
 -- ============================================================
--- New installs: run migrations/0002_api_keys_alerts.sql after this file.
+-- New installs: run migrations/0003_api_keys_alerts.sql after this file.
