@@ -18,35 +18,47 @@ jobs:
           DOWNLOADS=$(curl -s "https://api.npmjs.org/downloads/point/last-month/aeorank-cli" | jq -r '.downloads // 0')
           echo "NPM_DOWNLOADS=$DOWNLOADS" >> $GITHUB_ENV
 
-      - name: Fetch GitHub star count
-        run: |
-          STARS=$(curl -s "https://api.github.com/repos/vinpatel/aeorank" \
-            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-            | jq -r '.stargazers_count // 0')
-          echo "STAR_COUNT=$STARS" >> $GITHUB_ENV
-
       - name: Update README stats section
         run: |
           python3 << 'PYEOF'
-          import re, os
+          import os
+          import re
 
-          with open('README.md', 'r') as f:
+          raw = os.environ.get("NPM_DOWNLOADS", "0")
+          try:
+              downloads = int(raw)
+          except (TypeError, ValueError):
+              downloads = 0
+
+          # Hide low counts (they read as negative social proof). The badge
+          # row already has the only GitHub stars badge, so never write one here.
+          if downloads >= 1000:
+              inner = (
+                  "![npm downloads](https://img.shields.io/badge/monthly%20downloads-"
+                  f"{downloads}-blue)\n"
+              )
+          else:
+              inner = "<!-- monthly npm downloads hidden until NPM_DOWNLOADS >= 1000 -->\n"
+
+          stats_block = f"<!-- STATS_START -->\n{inner}<!-- STATS_END -->"
+
+          with open("README.md", encoding="utf-8") as f:
               content = f.read()
 
-          stats_block = f"""<!-- STATS_START -->
-          ![npm downloads](https://img.shields.io/badge/monthly%20downloads-{os.environ['NPM_DOWNLOADS']}-blue)
-          ![GitHub stars](https://img.shields.io/github/stars/vinpatel/aeorank?style=social)
-          <!-- STATS_END -->"""
-
-          content = re.sub(
-              r'<!-- STATS_START -->.*?<!-- STATS_END -->',
+          updated, count = re.subn(
+              r"<!-- STATS_START -->.*?<!-- STATS_END -->",
               stats_block,
               content,
-              flags=re.DOTALL
+              count=1,
+              flags=re.DOTALL,
           )
+          if count != 1:
+              raise SystemExit(
+                  "README.md must contain exactly one STATS_START/STATS_END block"
+              )
 
-          with open('README.md', 'w') as f:
-              f.write(content)
+          with open("README.md", "w", encoding="utf-8") as f:
+              f.write(updated)
           PYEOF
 
       - name: Commit

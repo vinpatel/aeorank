@@ -5,22 +5,6 @@
 <h3 align="center">Your site ranks #1 on Google — but crawlers may still extract nothing.</h3>
 
 <p align="center">
-  <img src="docs/cli-hero.gif" alt="npx aeorank-cli scan https://aeorank.dev finishing on AEO score 71/100 with a yellowgreen shields.io badge" width="100%" />
-</p>
-
-<p align="center">
-  AEOrank scores crawler access and extractability 0–100 across <strong>12 dimensions</strong> (<code>aeorank-cli@0.1.1</code>), then generates the <strong>8 files</strong> that CLI actually writes. Crawler allowlists matter; the GitHub Action can fail a PR if GPTBot is blocked. <code>llms.txt</code> is agent-docs hygiene, not a citation guarantee.<br/>
-  <em>Others monitor. AEOrank fixes.</em>
-</p>
-
-<p align="center">
-  <a href="https://github.com/vinpatel/aeorank/stargazers"><img src="https://img.shields.io/github/stars/vinpatel/aeorank?style=social" alt="Star AEOrank on GitHub"></a>
-</p>
-<p align="center">
-  Star the repo if this is useful — 12 dimensions, 8 files, <code>aeorank-cli@0.1.1</code>.
-</p>
-
-<p align="center">
   <a href="https://www.npmjs.com/package/aeorank-cli"><img src="https://img.shields.io/npm/v/aeorank-cli?style=flat-square&color=E8590C&label=CLI" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/@aeorank/core"><img src="https://img.shields.io/npm/v/@aeorank/core?style=flat-square&color=E8590C&label=core" alt="core version"></a>
   <a href="https://github.com/marketplace/actions/aeorank-aeo-scanner"><img src="https://img.shields.io/badge/GitHub%20Action-Marketplace-blue?style=flat-square&logo=github" alt="GitHub Action"></a>
@@ -30,8 +14,7 @@
 </p>
 
 <!-- STATS_START -->
-![npm downloads](https://img.shields.io/badge/monthly%20downloads-126-blue)
-![GitHub stars](https://img.shields.io/github/stars/vinpatel/aeorank?style=social)
+<!-- monthly npm downloads hidden until NPM_DOWNLOADS >= 1000 -->
 <!-- STATS_END -->
 
 <p align="center">
@@ -43,12 +26,7 @@
   <a href="https://github.com/apps/aeorank">GitHub App</a>
 </p>
 
----
-
-**Star → try CLI → optional Audit**
-
-[Star this repo](https://github.com/vinpatel/aeorank/stargazers) if you want a deterministic CI gate and **8 fix files** — not another closed monitor.
-
+<!-- Pinned to aeorank-cli@0.1.1 because every claim on this page (12 dimensions, 8 files, no crawler-gate flag) describes that release. Drop or bump the pin, in every occurrence, only once a newer version is on npm and those claims are re-checked against it. -->
 ```bash
 npx aeorank-cli@0.1.1 scan https://your-site.com
 ```
