@@ -1,7 +1,7 @@
 import { normalizeSubscriptionPlan } from "@/lib/checkout-plan";
 import { PLANS, type PlanKey } from "@/lib/stripe";
 import { createServiceSupabaseClient } from "@/lib/supabase";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 
 const ADMIN_EMAILS = ["vin@vinpatel.pro", "vinpatel.pro@gmail.com"];
 
@@ -19,21 +19,8 @@ export async function getCurrentPlan(): Promise<PlanKey> {
 	const { userId, has } = await auth();
 
 	if (userId) {
-		try {
-			const supabase = createServiceSupabaseClient();
-			const { data } = await supabase
-				.from("subscriptions")
-				.select("plan, status")
-				.eq("user_id", userId)
-				.maybeSingle();
-
-			if (data && (data.status === "active" || data.status === "trialing")) {
-				const key = normalizeSubscriptionPlan(data.plan as string);
-				if (key === "pro" || key === "api") return key;
-			}
-		} catch {
-			// Supabase not yet configured
-		}
+		const paid = await getSubscriptionPlan(userId);
+		if (paid) return paid;
 	}
 
 	try {
@@ -43,6 +30,51 @@ export async function getCurrentPlan(): Promise<PlanKey> {
 		// Clerk billing not yet configured
 	}
 	return "free";
+}
+
+/** Active Stripe-backed plan from the `subscriptions` table, or null. */
+async function getSubscriptionPlan(userId: string): Promise<"pro" | "api" | null> {
+	try {
+		const supabase = createServiceSupabaseClient();
+		const { data } = await supabase
+			.from("subscriptions")
+			.select("plan, status")
+			.eq("user_id", userId)
+			.maybeSingle();
+
+		if (data && (data.status === "active" || data.status === "trialing")) {
+			const key = normalizeSubscriptionPlan(data.plan as string);
+			if (key === "pro" || key === "api") return key;
+		}
+	} catch {
+		// Supabase not yet configured
+	}
+	return null;
+}
+
+/**
+ * Plan for a user id without a Clerk session (API-key requests).
+ * Same order as getCurrentPlan: admin email, then the subscriptions table.
+ * Clerk Billing `has()` needs a session, so it is not consulted here.
+ */
+export async function getPlanForUser(userId: string): Promise<PlanKey> {
+	const paid = await getSubscriptionPlan(userId);
+	if (paid) return paid;
+	try {
+		const client = await clerkClient();
+		const user = await client.users.getUser(userId);
+		if (user.emailAddresses.some((e) => ADMIN_EMAILS.includes(e.emailAddress))) {
+			return "admin";
+		}
+	} catch {
+		// Clerk unavailable — treat as free
+	}
+	return "free";
+}
+
+/** Plans that may create API keys and call /api/v1. */
+export function planAllowsApi(plan: PlanKey): boolean {
+	return plan === "api" || plan === "admin";
 }
 
 /**

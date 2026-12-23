@@ -4,12 +4,15 @@ const isProtectedRoute = createRouteMatcher([
 	"/dashboard(.*)",
 	"/sites(.*)",
 	"/upgrade(.*)",
+	"/settings(.*)",
 ]);
 
 const isPublicApiRoute = createRouteMatcher([
 	"/api/scan/process",
 	"/api/webhooks/(.*)",
 	"/api/github/(.*)",
+	// Public REST API: authenticated per request by API key (lib/api-v1.ts)
+	"/api/v1/(.*)",
 ]);
 
 export default clerkMiddleware((auth, req) => {
