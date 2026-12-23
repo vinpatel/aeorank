@@ -33,7 +33,7 @@
 	"dependencies": {
 		"cheerio": "^1.2.0",
 		"p-limit": "^6.2.0",
-		"robots-parser": "^3.0.1"
+		"robots-parser": "^3.1.2"
 	},
 	"peerDependencies": {
 		"playwright": ">=1.40.0"
@@ -44,9 +44,9 @@
 		}
 	},
 	"devDependencies": {
-		"playwright": "^1.58.2",
-		"tsup": "^8.4.0",
-		"typescript": "^5.7.0",
-		"vitest": "^3.2.0"
+		"playwright": "^1.66.1",
+		"tsup": "^8.5.1",
+		"typescript": "^5.9.3",
+		"vitest": "^4.1.12"
 	}
 }
