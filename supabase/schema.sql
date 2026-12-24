@@ -38,6 +38,7 @@ create table scans (
   duration_ms   integer,
   progress      integer default 0,
   error         text,
+  crawler_access jsonb,   -- bot -> allow | block | unknown (robots.txt)
   scanned_at    timestamptz default now()
 );
 
@@ -124,3 +125,8 @@ create index scans_site_id_idx on scans(site_id);
 create index scans_user_id_idx on scans(user_id);
 create index scans_status_idx on scans(status);
 create index subscriptions_user_id_idx on subscriptions(user_id);
+
+-- ============================================================
+-- API KEYS + ALERTS (see migrations/0003_api_keys_alerts.sql)
+-- ============================================================
+-- New installs: run migrations/0003_api_keys_alerts.sql after this file.

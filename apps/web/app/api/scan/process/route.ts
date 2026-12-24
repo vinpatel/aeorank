@@ -1,3 +1,5 @@
+import { dispatchScanAlerts } from "@/lib/alerts";
+import { resolveAppUrl } from "@/lib/app-url";
 import { authorizeQStashRequest } from "@/lib/qstash-auth";
 import { createServiceSupabaseClient } from "@/lib/supabase";
 import { scan } from "@aeorank/core";
@@ -77,12 +79,27 @@ export async function POST(request: Request) {
 				.from("scans")
 				.update({ status: "error", error: "Failed to write scan results" })
 				.eq("id", scanId);
+		} else {
+			// Separate, best-effort write: crawler_access arrives with migration
+			// 0002. A database without it must not turn a good scan into an error.
+			const { error: crawlerError } = await supabase
+				.from("scans")
+				.update({ crawler_access: result.crawlerAccess })
+				.eq("id", scanId);
+			if (crawlerError) console.warn("crawler_access not stored:", crawlerError.message);
 		}
 	} catch (err) {
 		Sentry.captureException(err);
 		const message = err instanceof Error ? err.message : "Scan failed";
 		console.error("Scan error:", err);
 		await supabase.from("scans").update({ status: "error", error: message }).eq("id", scanId);
+	}
+
+	// Alerts (score drop, crawler block, failure). Never fails the scan.
+	try {
+		await dispatchScanAlerts({ scanId, appUrl: resolveAppUrl(request) });
+	} catch (err) {
+		console.error("Alert dispatch skipped:", err);
 	}
 
 	return NextResponse.json({ ok: true });

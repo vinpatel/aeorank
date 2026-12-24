@@ -66,6 +66,13 @@ export default defineConfig({
 					],
 				},
 				{
+					label: "API & MCP",
+					items: [
+						{ label: "REST API", slug: "api" },
+						{ label: "MCP server", slug: "mcp" },
+					],
+				},
+				{
 					label: "CLI Reference",
 					items: [
 						{ label: "scan", slug: "cli/scan" },
@@ -81,6 +88,7 @@ export default defineConfig({
 						{ label: "Auto-Rescan", slug: "dashboard/auto-rescan" },
 						{ label: "Scan Comparison", slug: "dashboard/comparison" },
 						{ label: "Export & Reports", slug: "dashboard/export" },
+						{ label: "Alerts", slug: "dashboard/alerts" },
 					],
 				},
 				{

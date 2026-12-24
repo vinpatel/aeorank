@@ -1,0 +1,41 @@
+{
+	"name": "@aeorank/mcp",
+	"version": "0.1.0",
+	"description": "MCP server for AEOrank: scan sites for AI-search readiness, get deterministic fixes and generated files from Claude, Cursor or any MCP client.",
+	"private": false,
+	"type": "module",
+	"license": "MIT",
+	"bin": {
+		"aeorank-mcp": "dist/index.js"
+	},
+	"files": [
+		"dist"
+	],
+	"keywords": ["mcp", "model-context-protocol", "aeo", "geo", "llms.txt", "ai-search", "seo"],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/vinpatel/aeorank.git",
+		"directory": "packages/mcp"
+	},
+	"homepage": "https://docs.aeorank.dev/mcp/",
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"build": "tsup",
+		"test": "vitest run",
+		"dev": "tsup --watch",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.32.2",
+		"zod": "^4.1.0"
+	},
+	"devDependencies": {
+		"@aeorank/core": "workspace:*",
+		"@types/node": "^22.20.8",
+		"tsup": "^8.5.1",
+		"typescript": "^5.9.3",
+		"vitest": "^3.2.0"
+	}
+}
