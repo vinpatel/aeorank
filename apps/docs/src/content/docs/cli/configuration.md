@@ -3,7 +3,7 @@ title: Configuration
 description: Complete reference for the aeorank.config.js configuration file.
 ---
 
-AEOrank can be configured via an `aeorank.config.js` file. Create one with `aeorank init` or write it manually.
+AEOrank can be configured via an `aeorank.config.js` file. Create one with `aeorank init` or write it manually. `aeorank scan` loads `./aeorank.config.js` automatically when it exists; use `--config <path>` for another location.
 
 ## Config file format
 
@@ -12,11 +12,9 @@ AEOrank can be configured via an `aeorank.config.js` file. Create one with `aeor
 export default {
   site: {
     url: "https://example.com",
-    name: "Example Site",
-    description: "A description of what your site does",
   },
   output: {
-    dir: "./aeo-output",
+    dir: "./aeorank-output",
   },
   scanner: {
     maxPages: 50,
@@ -34,22 +32,22 @@ export default {
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `url` | `string` | — | Your site's URL (used for generated files) |
-| `name` | `string` | Detected from site | Your site's name |
-| `description` | `string` | Detected from site | Brief description |
+| `url` | `string` | — | Your site's URL, for reference. `aeorank scan` still scans the URL you pass on the command line. |
+
+Site name and description in the generated files are detected from the scanned pages.
 
 ### `output`
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `dir` | `string` | `"./aeo-output"` | Directory for generated files |
+| `dir` | `string` | `"./aeorank-output"` | Directory for generated files and the report. `--output` overrides it. |
 
 ### `scanner`
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `maxPages` | `number` | `50` | Maximum pages to crawl |
-| `concurrency` | `number` | `3` | Concurrent requests (be respectful) |
+| `maxPages` | `number` | `200` | Maximum pages to crawl (capped at 200) |
+| `concurrency` | `number` | `5` | Concurrent requests (be respectful) |
 | `timeout` | `number` | `30000` | Request timeout in milliseconds |
 | `userAgent` | `string` | `"AEOrank/1.0 (+https://aeorank.dev)"` | User-Agent header |
 | `respectCrawlDelay` | `boolean` | `true` | Honor robots.txt Crawl-delay |
@@ -60,7 +58,7 @@ Settings are resolved in this order (later overrides earlier):
 
 1. **Built-in defaults** — sensible values for most sites
 2. **Config file** — `aeorank.config.js` in the current directory
-3. **CLI flags** — `--max-pages`, `--timeout`, etc.
+3. **CLI flags** — `--max-pages`, `--output`, `--browser`
 
 CLI flags always win. This lets you override config for one-off scans:
 

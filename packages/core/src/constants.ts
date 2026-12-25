@@ -233,7 +233,7 @@ export const CRAWLER_GATE_BOTS = [
 ] as const;
 
 /**
- * Files `generateFiles()` / `npx aeorank-cli@latest` (npm 0.1.1) actually write.
+ * Files `generateFiles()` / `npx aeorank-cli` (npm 0.1.2) actually write.
  * Public claims must match this 8-file list. `generateAiTxt` exists but is not
  * in the default set — do not add stubs to hit a higher count.
  */

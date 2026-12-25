@@ -26,9 +26,9 @@
   <a href="https://github.com/apps/aeorank">GitHub App</a>
 </p>
 
-<!-- Pinned to aeorank-cli@0.1.1 because every claim on this page (12 dimensions, 8 files, no crawler-gate flag) describes that release. Drop or bump the pin, in every occurrence, only once a newer version is on npm and those claims are re-checked against it. -->
+<!-- Claims on this page (36 dimensions in 5 pillars, 8 files plus the report, --fail-on-crawler-block) describe aeorank-cli 0.1.2. Re-check them against `--json` output when a new version ships. -->
 ```bash
-npx aeorank-cli@0.1.1 scan https://your-site.com
+npx aeorank-cli scan https://your-site.com
 ```
 
 <p align="center">
@@ -36,12 +36,12 @@ npx aeorank-cli@0.1.1 scan https://your-site.com
 </p>
 
 <p align="center">
-  <em>30-second scan · 12 dimensions · 8 files · Action can fail the PR if GPTBot is blocked</em>
+  <em>30-second scan · 36 dimensions · 8 files · CLI and Action can fail the PR if GPTBot is blocked</em>
 </p>
 
 ## Why does this matter?
 
-AI search engines now drive **40% of web discovery**. ChatGPT converts visitors at **15.9%** — higher than Google organic. But traditional SEO tools don't check what AI engines actually look for.
+More people now find answers in ChatGPT, Perplexity, Claude and Google AI Overviews instead of a list of links. Those engines can only cite pages their crawlers are allowed to fetch and can parse. Traditional SEO tools don't check either.
 
 AEOrank does.
 
@@ -56,7 +56,7 @@ Profound, Peec, Otterly, Scrunch, and Athena are **closed monitoring SaaS** (pro
 | **CLI + CI** | ✅ Action + App | ❌ dashboards |
 | **Framework plugins** | **11** | 0 |
 | **Generates AI files** | ✅ 8 files | ❌ mention reports |
-| **Scoring** | 12 dimensions (aeorank-cli@0.1.1) | LLM prompt tracking |
+| **Scoring** | 36 deterministic dimensions | LLM prompt tracking |
 | **Citation guarantee** | ❌ none | ❌ they monitor after the fact |
 | **Self-hostable** | ✅ | ❌ |
 
@@ -65,16 +65,16 @@ Profound, Peec, Otterly, Scrunch, and Athena are **closed monitoring SaaS** (pro
 ### 1. CLI — scan any URL
 
 ```bash
-npx aeorank-cli@0.1.1 scan https://your-site.com
+npx aeorank-cli scan https://your-site.com
 ```
 
 JSON output for scripting:
 
 ```bash
-npx aeorank-cli@0.1.1 scan https://your-site.com --format json | jq '.score'
+npx aeorank-cli scan https://your-site.com --format json | jq '.score'
 ```
 
-A successful human scan from this repo prints the score again with a copy-paste shields.io README badge, then writes `aeorank-report.md` and `aeorank-report.html` under `--output` (default `./aeorank-output`) and prints those paths. `--no-report` skips the files. `--format json` and `--json` stay machine-readable. An interactive TTY also prints one star line; `CI`, `--no-star-ask`, and `AEORANK_NO_STAR_ASK=1` keep it off. The published `0.1.1` package on npm does not do this yet.
+A successful human scan from this repo prints the score again with a copy-paste shields.io README badge, then writes `aeorank-report.md` and `aeorank-report.html` under `--output` (default `./aeorank-output`) and prints those paths. `--no-report` skips the files. `--format json` and `--json` stay machine-readable. An interactive TTY also prints one star line; `CI`, `--no-star-ask`, and `AEORANK_NO_STAR_ASK=1` keep it off.
 
 ### 2. GitHub App — zero-config PR checks
 
@@ -103,21 +103,23 @@ jobs:
           comment-on-pr: true          # sticky PR comment: score, badge, top findings
 ```
 
-## 12 dimensions (aeorank-cli@0.1.1)
+## 36 dimensions in 5 pillars
 
-Published CLI weights are `high` / `medium` / `low` — not a 36-row percentage catalog.
+Each dimension scores 0–10 and carries a percentage weight (`weightPct`); the weights sum to 100. Grades: A+ ≥ 95, A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, else F.
 
-| Weight | Dimensions |
-|--------|------------|
-| **high** | llms.txt, schema.org markup, content structure |
-| **medium** | AI crawler access, answer-first, FAQ & speakable, E-E-A-T, meta descriptions, citation anchors |
-| **low** | sitemap, HTTPS & redirects, page freshness |
+| Pillar | Weight | Dimensions |
+|--------|-------:|------------|
+| **Answer Readiness** | 26% | topical authority, original research & data, fact & data density, duplicate content, cross-page duplication, evidence packaging, citation-ready writing |
+| **Content Structure** | 25% | content structure, answer-first formatting, Q&A format, direct answer density, query-answer alignment, tables & lists, definition patterns, entity disambiguation |
+| **Trust & Authority** | 12% | E-E-A-T signals, citation anchors, internal linking |
+| **Technical Foundation** | 25% | llms.txt, schema.org markup, AI crawler access, FAQ & speakable, meta descriptions, semantic HTML, extraction friction, image context, schema coverage |
+| **AI Discovery** | 12% | sitemap, HTTPS & redirects, page freshness, content cannibalization, publishing velocity, content licensing, canonical URLs, RSS/Atom feed, visible dates |
 
-`ai.txt` is not scored and not generated. A 36-row catalog exists in repo source and is archived in docs until npm CLI `dimensions.length` matches it.
+Filter to one pillar with `--pillar <id>` (e.g. `--pillar technical-foundation`). `ai.txt` is not generated; the Content Licensing dimension checks whether `/ai.txt` exists.
 
 ## 8 generated files
 
-These are the files `npx aeorank-cli@latest` (npm **0.1.1**) actually writes (`generateFiles()` — no stubs, no `ai.txt`):
+These are the files `npx aeorank-cli` (npm **0.1.2**) actually writes (`generateFiles()` — no stubs, no `ai.txt`), alongside the shareable `aeorank-report.md` / `aeorank-report.html` (skip with `--no-report`):
 
 | File | Purpose |
 |------|---------|
@@ -130,11 +132,15 @@ These are the files `npx aeorank-cli@latest` (npm **0.1.1**) actually writes (`g
 | `citation-anchors.html` | Deep-linkable citation anchors |
 | `sitemap-ai.xml` | AI-optimized sitemap |
 
-The CLI JSON includes a `dimensions` array of length **12**. GitHub has a `v1.0.0` tag that is **not** on npm; do not treat that tag as the published CLI. Binary `-V` may still print `0.0.1` — npm **0.1.1** is canonical.
+The CLI JSON (`--json`) includes a `dimensions` array of length **36**. Compare two runs with `npx aeorank-cli compare before.json after.json`. `aeorank-cli --version` prints the installed version.
 
 ### Fail the PR if GPTBot is blocked
 
-That gate is the **GitHub Action** input `fail-on-crawler-block` (not a flag on `aeorank-cli@0.1.1`). It fails the Check when GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is **disallowed** in `robots.txt`. A missing `robots.txt` is **unknown**, not blocked.
+Use the CLI flag `--fail-on-crawler-block` (exits `2`) or the **GitHub Action** input `fail-on-crawler-block`. Both fail when GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is **disallowed** in `robots.txt`. A missing `robots.txt` is **unknown**, not blocked.
+
+```bash
+npx aeorank-cli scan https://your-site.com --fail-on-crawler-block
+```
 
 ## Framework plugins
 
@@ -174,7 +180,7 @@ export default withAeorank({
 
 The working score path is the CLI above — no account. The hosted dashboard at [app.aeorank.dev](https://app.aeorank.dev) is **experimental** (Clerk Development), not a Production signup flow:
 
-- Add a public URL → 12-dimension breakdown (when the hosted instance is available)
+- Add a public URL → 36-dimension breakdown (when the hosted instance is available)
 - Download the 8 generated files as a ZIP
 - Free tier: 1 site, 3 scans/month (CLI stays unlimited)
 - Pro $29: 5 sites, 50 scans/month
@@ -183,7 +189,7 @@ The working score path is the CLI above — no account. The hosted dashboard at 
 
 | Package | Description |
 |---------|-------------|
-| [`aeorank-cli`](https://www.npmjs.com/package/aeorank-cli) | CLI — `npx aeorank-cli@0.1.1 scan <url>` |
+| [`aeorank-cli`](https://www.npmjs.com/package/aeorank-cli) | CLI — `npx aeorank-cli scan <url>` |
 | [`@aeorank/core`](https://www.npmjs.com/package/@aeorank/core) | Core scanning + scoring engine |
 | [`@aeorank/next`](https://www.npmjs.com/package/@aeorank/next) | Next.js plugin |
 | [`@aeorank/astro`](https://www.npmjs.com/package/@aeorank/astro) | Astro integration |
@@ -204,7 +210,7 @@ Last updated: December 24, 2026
 
 ## Star History
 
-Star if you want a **deterministic CI gate** and the **8 fix files** `aeorank-cli@0.1.1` actually writes — not another mention dashboard.
+Star if you want a **deterministic CI gate** and the **8 fix files** `aeorank-cli` actually writes — not another mention dashboard.
 
 <a href="https://www.star-history.com/#vinpatel/aeorank&Date">
 
@@ -235,9 +241,9 @@ pnpm test    # core + CLI + plugins
 
 If AEOrank saved you a closed monitoring subscription, the best thank-you is a star plus sending it to one person who also needs a fix/CLI/CI tool.
 
-[![Tweet](https://img.shields.io/badge/Share-on%20X-000000?style=flat-square&logo=x&logoColor=white)](https://twitter.com/intent/tweet?text=Others%20monitor.%20AEOrank%20fixes.%20MIT%20CLI%2FCI%3A%2012%20dimensions%2C%208%20fix%20files%20%28aeorank-cli%400.1.1%29.%20No%20citation%20promises.%20npx%20aeorank-cli%400.1.1%20scan%20https%3A%2F%2Fyour-site.com&url=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank)
-[![Share on Hacker News](https://img.shields.io/badge/Share-on%20Hacker%20News-FF6600?style=flat-square&logo=ycombinator&logoColor=white)](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank&t=AEOrank%20%E2%80%94%20MIT%20CLI%2FCI%20for%20AI%20visibility%20%2812%20dimensions%2C%208%20fix%20files%29)
-[![Share on Reddit](https://img.shields.io/badge/Share-on%20Reddit-FF4500?style=flat-square&logo=reddit&logoColor=white)](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank&title=AEOrank%20%E2%80%94%20MIT%20AI-visibility%20CLI%20%2812%20dimensions%2C%208%20fix%20files%29%20vs%20closed%20monitors)
+[![Tweet](https://img.shields.io/badge/Share-on%20X-000000?style=flat-square&logo=x&logoColor=white)](https://twitter.com/intent/tweet?text=Others%20monitor.%20AEOrank%20fixes.%20MIT%20CLI%2FCI%3A%2036%20dimensions%2C%208%20fix%20files.%20No%20citation%20promises.%20npx%20aeorank-cli%20scan%20https%3A%2F%2Fyour-site.com&url=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank)
+[![Share on Hacker News](https://img.shields.io/badge/Share-on%20Hacker%20News-FF6600?style=flat-square&logo=ycombinator&logoColor=white)](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank&t=AEOrank%20%E2%80%94%20MIT%20CLI%2FCI%20for%20AI%20visibility%20%2836%20dimensions%2C%208%20fix%20files%29)
+[![Share on Reddit](https://img.shields.io/badge/Share-on%20Reddit-FF4500?style=flat-square&logo=reddit&logoColor=white)](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank&title=AEOrank%20%E2%80%94%20MIT%20AI-visibility%20CLI%20%2836%20dimensions%2C%208%20fix%20files%29%20vs%20closed%20monitors)
 [![Share on LinkedIn](https://img.shields.io/badge/Share-on%20LinkedIn-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank)
 
 ## License

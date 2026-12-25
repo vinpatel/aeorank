@@ -1,13 +1,11 @@
 ---
-title: Dimension catalog (unshipped)
-description: Not in aeorank-cli@0.1.1 / do not market. Local 36-row registry only, until a published CLI matches.
+title: Dimension catalog
+description: All 36 dimensions aeorank-cli scores, with pillar, ID, weight and what each one checks.
 ---
 
-:::danger[Not in aeorank-cli@0.1.1 / do not market]
-This page is **not** the published product. `npx aeorank-cli@0.1.1` scores **12 dimensions** (high / medium / low) and writes **8 files**. The 36-row catalog below is the local `@aeorank/core` registry — future / unpublished only. **Do not market** 36 dimensions, checks, or criteria until a published CLI's `dimensions.length` matches. Live list: [12 dimensions](/scoring/dimensions/).
-:::
+`npx aeorank-cli scan` scores these 36 dimensions in 5 pillars. Each is scored 0–10 and weighted by percentage importance (`weightPct`; the weights sum to 100). For the formula, see [How Scores Work](/scoring/calculation/).
 
-The unpublished in-repo registry lists 36 criteria in 5 pillars. Each criterion is scored 0–10 and weighted by percentage importance (weights sum to 100%). This is **not** what `aeorank-cli@0.1.1` scores.
+Status per dimension comes from its score: **pass** at 7/10 or higher, **warn** from 4/10, **fail** below 4/10. The Pass / Warn / Fail lines below summarize what each status usually means; exact rules live in the scorer (`packages/core/src/scorer/dimensions.ts`).
 
 ## Answer Readiness (26%)
 
@@ -215,10 +213,11 @@ These 9 criteria measure the technical infrastructure that makes your site acces
 
 **ID:** `llms-txt` · **Weight:** 5% · **Max Score:** 10
 
-Checks whether your site has a `llms.txt` file at the root URL. This file tells language models what your site is about, following the [llmstxt.org](https://llmstxt.org) specification.
+Checks whether your site has a `llms.txt` file at the root URL. This file tells language models what your site is about, following the [llmstxt.org](https://llmstxt.org) specification. Full marks need an H1 title, a blockquote summary, at least three H2 sections and links.
 
 **Pass:** `llms.txt` exists and is well-structured
-**Fail:** No `llms.txt` found
+**Warn:** `llms.txt` has a title, summary and at least one section, but is incomplete
+**Fail:** No `llms.txt` found, or it lacks the basic structure
 
 ### FAQ & Speakable
 
@@ -254,7 +253,7 @@ Checks robots.txt for AI-specific crawler rules. Each bot is **allow**, **block*
 
 **ID:** `meta-descriptions` · **Weight:** 2% · **Max Score:** 10
 
-Checks that pages have meta descriptions of appropriate length (120–160 characters). Meta descriptions help AI engines understand page content without full parsing.
+Checks that pages have meta descriptions of appropriate length (50–160 characters). Meta descriptions help AI engines understand page content without full parsing.
 
 **Pass:** All pages have quality meta descriptions
 **Warn:** Some pages missing or too short/long
@@ -296,9 +295,9 @@ Checks that images have descriptive alt text and, where appropriate, captions or
 
 Measures the percentage of pages with schema markup, not just whether any schema exists. Broad schema coverage across all pages improves AI indexability site-wide.
 
-**Pass:** Schema present on 80%+ of pages
-**Warn:** Schema on some pages
-**Fail:** Schema on fewer than 25% of pages
+**Pass:** Schema present on 60%+ of pages (80%+ for full marks)
+**Warn:** Schema on 40–59% of pages
+**Fail:** Schema on fewer than 40% of pages
 
 ---
 
@@ -350,11 +349,11 @@ Measures how frequently new content is published. Regular publishing signals an 
 
 **ID:** `content-licensing` · **Weight:** 1% · **Max Score:** 10
 
-Checks whether content has clear licensing signals that indicate AI engines may use and cite it. Explicit licensing reduces friction for AI systems that respect content permissions.
+Checks for a `/ai.txt` file at the site root and for a `license` or `usageInfo` property in schema.org data. AEOrank does not generate `ai.txt`; see [ai.txt](/files/ai-txt/).
 
-**Pass:** Clear licensing or Creative Commons indicator present
-**Warn:** Terms of service present but licensing unclear
-**Fail:** No licensing information found
+**Pass:** `/ai.txt` with 50+ characters, or a shorter `/ai.txt` plus license schema
+**Warn:** License schema without `/ai.txt`
+**Fail:** No `/ai.txt` and no license schema, or only a very short `/ai.txt`
 
 ### Canonical URLs
 
@@ -370,9 +369,9 @@ Checks for canonical `<link>` tags that indicate the preferred URL for each page
 
 **ID:** `sitemap` · **Weight:** 1% · **Max Score:** 10
 
-Checks for a sitemap.xml file and validates its structure. Sitemaps help AI crawlers discover and prioritize your content.
+Checks for a sitemap.xml file. Sitemaps help AI crawlers discover and prioritize your content.
 
-**Pass:** Valid sitemap.xml found
+**Pass:** sitemap.xml found
 **Fail:** No sitemap detected
 
 ### RSS/Atom Feed

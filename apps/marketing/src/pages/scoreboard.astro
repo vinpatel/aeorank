@@ -175,7 +175,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[\s\/]+/g, '-');
 
 <Base
 	title="AEO Industry Scoreboard — 100 funded startups, scored"
-	description="Public snapshot of 100 funded startups scored with aeorank-cli. 12 dimensions for crawler access and extractability — not a citation ranking."
+	description="Public snapshot of 100 funded startups, scored on 2026-04-09 with aeorank-cli 0.1.1 (12 dimensions) for crawler access and extractability — not a citation ranking."
 	route="/ inspector / scoreboard"
 >
 	<!-- Page hero -->
@@ -190,7 +190,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[\s\/]+/g, '-');
 				<span class="font-serif">One brutal number.</span>
 			</h1>
 			<p class="t-lead mt-5 max-w-[60ch]">
-				We run <code>aeorank-cli scan</code> against {totalCompanies} well-funded public sites. OpenAI scores 16. Figma scores 30. The snapshot average is {globalAvg}/100. The data below is the entire spreadsheet — crawler access and extractability, not a citation ranking.
+				On 2026-04-09 we ran <code>aeorank-cli@0.1.1 scan</code> against {totalCompanies} well-funded public sites. OpenAI scores 16. Figma scores 30. The snapshot average is {globalAvg}/100. The data below is the entire spreadsheet — crawler access and extractability, not a citation ranking.
 			</p>
 
 			<!-- Top stat strip -->
@@ -348,7 +348,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[\s\/]+/g, '-');
 			<section class="sb-meth mt-8">
 				<h3 class="t-h3">Methodology</h3>
 				<p class="t-body mt-2">
-					All scores generated on 2026-04-09 using <code>aeorank-cli@0.1.1 scan</code> with default settings (up to 10 pages per site, deterministic, no LLM calls). Published CLI scores 12 dimensions. Higher is better. Scores are point-in-time technical readiness, not citation ranking.
+					All scores generated on 2026-04-09 using <code>aeorank-cli@0.1.1 scan</code> with default settings (up to 10 pages per site, deterministic, no LLM calls). That release scored 12 dimensions; the current CLI scores 36, so a fresh scan of the same site may not match these numbers. Higher is better. Scores are point-in-time technical readiness, not citation ranking.
 				</p>
 				<h3 class="t-h3 mt-5">Trademarks</h3>
 				<p class="t-body mt-2">
