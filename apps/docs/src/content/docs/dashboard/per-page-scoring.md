@@ -3,35 +3,31 @@ title: Per-Page Scoring
 description: See how each individual page on your site scores across AEO dimensions.
 ---
 
-AEOrank's hosted dashboard may show per-page rows for the page-level subset of the **12** published dimensions. Canonical site score is still `aeorank-cli@0.1.1`.
+AEOrank's hosted dashboard shows per-page rows for the page-level subset of the **36** dimensions. It uses the same scoring core as `aeorank-cli`; the CLI equivalent is `aeorank-cli scan <url> --page <path>`.
 
 ## How it works
 
-After a scan completes, the dashboard shows a **Per-Page Scores** table below the dimension breakdown. Each page gets its own score (0–100) and grade (A+ through F).
+After a scan completes, the dashboard shows a **Per-Page Scores** table below the dimension breakdown. Each page gets its own score out of **75** and a letter grade (A+ through F).
 
-### Page-level dimensions
+Page scores use only the 25 dimensions that can be measured on a single page. The weighted average of those is scaled to 0–75. A page with 3 or more repeated paragraphs is capped at 26/75. See [How Scores Work](/scoring/calculation/#per-page-scores).
 
-These dimensions are evaluated per page:
+### Page-level dimensions (25)
 
-| Dimension | What it checks |
-|-----------|---------------|
-| Content Structure | H1 presence and heading hierarchy |
-| Answer-First Formatting | Concise lead paragraph (<300 chars) |
-| Meta Descriptions | Presence and optimal length (50–160 chars) |
-| Page Freshness | Publication/modification dates |
-| Citation Anchors | H2/H3 headings with ID attributes |
-| Schema.org Markup | Structured data on the page |
-| E-E-A-T Signals | Author name, dates, about page |
+| Pillar | Dimensions |
+|--------|------------|
+| Answer Readiness | Fact & Data Density, Duplicate Content, Evidence Packaging, Citation-Ready Writing |
+| Content Structure | Content Structure, Answer-First Formatting, Q&A Content Format, Direct Answer Density, Query-Answer Alignment, Tables & Lists, Definition Patterns, Entity Disambiguation |
+| Trust & Authority | E-E-A-T Signals, Citation Anchors, Internal Linking |
+| Technical Foundation | Schema.org Markup, Meta Descriptions, Semantic HTML, Extraction Friction, Image Context for AI, Schema Coverage |
+| AI Discovery | Page Freshness, Content Cannibalization, Canonical URLs, Visible Date Signals |
 
-### Site-level dimensions
+### Site-level dimensions (11)
 
-These dimensions are scored only at the site level (not per-page):
+These are scored only for the whole site, not per page:
 
-- llms.txt Presence
-- AI Crawler Access
-- Sitemap Presence
-- HTTPS & Redirects
-- FAQ & Speakable
+- Topical Authority, Original Research & Data, Cross-Page Duplication
+- llms.txt Presence, AI Crawler Access, FAQ & Speakable
+- Sitemap Presence, HTTPS & Redirects, Publishing Velocity, Content Licensing, RSS/Atom Feed
 
 ## Using per-page scores
 
