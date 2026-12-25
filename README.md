@@ -200,7 +200,7 @@ The working score path is the CLI above — no account. The hosted dashboard at 
 
 See [DEMO.md](./DEMO.md) for today's auto-generated scan.
 
-Last updated: December 24, 2026
+Last updated: December 25, 2026
 
 ## Star History
 
