@@ -109,7 +109,7 @@ runs:
             conclusion = 'failure';
             const names = blockedBots.join(', ') || 'an AI crawler';
             title = `${names} blocked in robots.txt`;
-            summary = `${names} ${blockedBots.length === 1 ? 'is' : 'are'} blocked in robots.txt. The AEOrank check fails when GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is disallowed — even if the overall score is high. Score: ${score}/100 (${grade}).`;
+            summary = `${names} ${blockedBots.length === 1 ? 'is' : 'are'} blocked in robots.txt. The AEOrank check fails when GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is disallowed — even if the overall score is high. Score: ${score}/100 (${grade}) | Scanned: ${url}`;
           } else if (failBelow > 0 && score < failBelow) {
             conclusion = 'failure';
           } else if (score >= 70) {

@@ -1,4 +1,5 @@
-import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import { compareCommand } from "./commands/compare.js";
 import { initCommand } from "./commands/init.js";
@@ -24,10 +25,22 @@ export function createCliProgram(): Command {
 
 export const program = createCliProgram();
 
-function invokedAsCli(): boolean {
-	const entry = process.argv[1];
+/**
+ * True when this file is the process entry point. npx, `npm i -g` and
+ * node_modules/.bin all start the CLI through a symlink, so argv[1] is the
+ * link path while import.meta.url is the real file: compare real paths.
+ */
+export function isEntryPoint(entry: string | undefined, moduleUrl: string): boolean {
 	if (!entry) return false;
-	return import.meta.url === pathToFileURL(entry).href;
+	try {
+		return realpathSync(entry) === realpathSync(fileURLToPath(moduleUrl));
+	} catch {
+		return false;
+	}
+}
+
+function invokedAsCli(): boolean {
+	return isEntryPoint(process.argv[1], import.meta.url);
 }
 
 if (invokedAsCli()) {
