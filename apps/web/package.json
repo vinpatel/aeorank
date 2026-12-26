@@ -12,6 +12,7 @@
 	},
 	"dependencies": {
 		"@aeorank/core": "workspace:*",
+		"@aeorank/volent": "workspace:*",
 		"@clerk/nextjs": "^7.2.3",
 		"@sentry/nextjs": "^10.45.0",
 		"@stripe/react-stripe-js": "^5.6.1",
