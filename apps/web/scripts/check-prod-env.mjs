@@ -34,6 +34,13 @@ export const PRESENCE_CHECKS = [
 	{ name: "NEXT_PUBLIC_APP_URL", url: true },
 	{ name: "SUPABASE_SERVICE_ROLE_KEY" },
 	{ name: "CRON_SECRET" },
+	// Hosted scans and the 06:00 rescan: without these, /api/scan cannot
+	// enqueue and the worker rejects every QStash delivery.
+	{ name: "NEXT_PUBLIC_SUPABASE_URL", url: true },
+	{ name: "NEXT_PUBLIC_SUPABASE_ANON_KEY" },
+	{ name: "QSTASH_TOKEN" },
+	{ name: "QSTASH_CURRENT_SIGNING_KEY" },
+	{ name: "QSTASH_NEXT_SIGNING_KEY" },
 ];
 
 /**

@@ -136,6 +136,11 @@ node apps/web/scripts/check-prod-env.mjs .vercel/.env.production.local --strict
 | `NEXT_PUBLIC_APP_URL` | `set`, `https://` and not localhost |
 | `SUPABASE_SERVICE_ROLE_KEY` | `set` |
 | `CRON_SECRET` | `set` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `set`, `https://` and not localhost |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `set` |
+| `QSTASH_TOKEN` | `set` (hosted scans cannot enqueue without it) |
+| `QSTASH_CURRENT_SIGNING_KEY` | `set` (the scan worker rejects deliveries without it) |
+| `QSTASH_NEXT_SIGNING_KEY` | `set` |
 
 `test` means a test-mode key, `missing` means unset or empty, and `invalid` means the value
 has the wrong prefix or URL.

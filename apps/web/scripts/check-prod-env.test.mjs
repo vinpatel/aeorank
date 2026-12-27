@@ -24,6 +24,11 @@ const LIVE_ENV = {
 	NEXT_PUBLIC_APP_URL: "https://app.aeorank.dev",
 	SUPABASE_SERVICE_ROLE_KEY: "eyJSERVICEROLEVALUE888",
 	CRON_SECRET: "CRONVALUE999",
+	NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+	NEXT_PUBLIC_SUPABASE_ANON_KEY: "eyJANONVALUE000",
+	QSTASH_TOKEN: "QSTASHTOKENVALUE101",
+	QSTASH_CURRENT_SIGNING_KEY: "sig_CURRENTVALUE202",
+	QSTASH_NEXT_SIGNING_KEY: "sig_NEXTVALUE303",
 };
 
 const byName = (rows) => Object.fromEntries(rows.map((r) => [r.name, r]));
@@ -99,7 +104,7 @@ describe("checkPresence", () => {
 describe("checkEnv", () => {
 	it("is all OK for a fully live env", () => {
 		const rows = checkEnv(LIVE_ENV);
-		expect(rows).toHaveLength(10);
+		expect(rows).toHaveLength(15);
 		expect(rows.every((r) => r.ok)).toBe(true);
 	});
 
@@ -152,9 +157,9 @@ describe("renderReport", () => {
 	it("produces a markdown table and a verdict", () => {
 		const ok = renderReport(checkEnv(LIVE_ENV), "x");
 		expect(ok).toContain("| Variable | Status | OK | Note |");
-		expect(ok).toContain("All 10 checks OK");
+		expect(ok).toContain("All 15 checks OK");
 		const bad = renderReport(checkEnv({}), "x");
-		expect(bad).toContain('10 of 10 checks not OK. Keep the "experimental" labels');
+		expect(bad).toContain('15 of 15 checks not OK. Keep the "experimental" labels');
 	});
 });
 
@@ -181,7 +186,7 @@ describe("run", () => {
 		);
 		const { output, exitCode } = run([join(tmp, "missing.env"), file, "--strict"], {});
 		expect(output).toContain(`Source: \`${file}\``);
-		expect(output).toContain("All 10 checks OK");
+		expect(output).toContain("All 15 checks OK");
 		expect(exitCode).toBe(0);
 		for (const value of Object.values(LIVE_ENV)) {
 			expect(output).not.toContain(value);
