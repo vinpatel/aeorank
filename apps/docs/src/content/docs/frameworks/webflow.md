@@ -13,7 +13,7 @@ Use the CLI to scan your site and generate AEO files:
 npx aeorank-cli scan https://your-site.webflow.io
 ```
 
-This writes 8 files to `./aeo-output/`.
+This writes 8 files to `./aeorank-output/`.
 
 ## Step 2: Host the files
 

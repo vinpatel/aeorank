@@ -34,6 +34,7 @@ jobs:
 | `token` | No | `github.token` | GitHub token for API calls |
 | `fail-below` | No | `0` | Fail the Check if score drops below this value (0 = never fail) |
 | `fail-on-crawler-block` | No | `true` | **Fail the PR if GPTBot is blocked.** Check fails when GPTBot, ClaudeBot, PerplexityBot, or Google-Extended is disallowed in `robots.txt`. A missing `robots.txt` is unknown, not blocked. |
+| `comment-on-pr` | No | `true` | On `pull_request`, post or update one sticky comment with the score, a README badge, and the top findings. Needs `pull-requests: write`. Set to `false` to keep the Check and skip the comment. |
 
 ## Permissions
 
@@ -50,17 +51,17 @@ permissions:
 
 **On every push and pull request:**
 
-The Action runs `aeorank-cli scan <url> --format json --no-files` and posts the result as a **Check Run** with:
+The Action runs `npx aeorank-cli@latest scan <url> --format json --no-files` and posts the result as a **Check Run** with:
 
 - **Crawler table first** — GPTBot / ClaudeBot / PerplexityBot / Google-Extended → allow / block / unknown
 - Score and grade in the Check summary
-- Dimension breakdown (12 on `aeorank-cli@0.1.1`) in the Check details
+- Dimension breakdown (36 dimensions) in the Check details
 - Conclusion: `success` (≥70), `neutral` (40–69), or `failure` (<40)
 - **Crawler block always fails the Check** (when `fail-on-crawler-block` is true), even if the overall score is high. The summary names which bot is blocked.
 
 **On pull requests only:**
 
-Posts a **PR comment** with the score and dimension table. Uses a hidden `<!-- aeorank-score -->` marker so re-runs update the existing comment.
+Unless `comment-on-pr` is `false`, posts a **PR comment** with the score, a README badge and the top findings. Uses a hidden `<!-- aeorank-score -->` marker so re-runs update the existing comment.
 
 ## Enforce a minimum score
 
@@ -134,4 +135,4 @@ The App fails on crawler **block** only. `fail-below` (score threshold) is Actio
 - [Marketplace listing](https://github.com/marketplace/actions/aeorank-aeo-scanner)
 - [Action source code](https://github.com/vinpatel/aeorank-action)
 - [GitHub App alternative](/github-app)
-- [12 scoring dimensions](/scoring/dimensions)
+- [36 scoring dimensions](/scoring/dimensions)

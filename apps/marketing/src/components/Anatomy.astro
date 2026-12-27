@@ -2,24 +2,38 @@
 // /100 Anatomy — the scoring system as a dissected diagram
 // Centerpiece: huge "/100" with pulled-out pillar callouts
 
+// Pillars and weightPct totals from @aeorank/core PILLAR_GROUPS + DIMENSION_DEFS
+// (aeorank-cli 0.1.2). Each bar is the pillar's share of the 100 points.
 const groups = [
 	{
-		code: "HI",
-		weight: 90,
-		name: "High",
-		subs: ["llms.txt", "schema.org markup", "content structure"],
+		code: "AR",
+		weight: 26,
+		name: "Answer Readiness",
+		subs: ["topical authority", "original research & data", "fact & data density", "duplicate content", "cross-page duplication", "evidence packaging", "citation-ready writing"],
 	},
 	{
-		code: "MD",
-		weight: 60,
-		name: "Medium",
-		subs: ["AI crawler access", "answer-first", "FAQ & speakable", "E-E-A-T", "meta descriptions", "citation anchors"],
+		code: "CS",
+		weight: 25,
+		name: "Content Structure",
+		subs: ["content structure", "answer-first", "Q&A format", "direct answer density", "query-answer alignment", "tables & lists", "definition patterns", "entity disambiguation"],
 	},
 	{
-		code: "LO",
-		weight: 30,
-		name: "Low",
-		subs: ["sitemap", "HTTPS & redirects", "page freshness"],
+		code: "TA",
+		weight: 12,
+		name: "Trust & Authority",
+		subs: ["E-E-A-T signals", "citation anchors", "internal linking"],
+	},
+	{
+		code: "TF",
+		weight: 25,
+		name: "Technical Foundation",
+		subs: ["llms.txt", "schema.org markup", "AI crawler access", "FAQ & speakable", "meta descriptions", "semantic HTML", "extraction friction", "image context", "schema coverage"],
+	},
+	{
+		code: "AD",
+		weight: 12,
+		name: "AI Discovery",
+		subs: ["sitemap", "HTTPS & redirects", "page freshness", "content cannibalization", "publishing velocity", "content licensing", "canonical URLs", "RSS/Atom feed", "visible dates"],
 	},
 ];
 ---
@@ -34,12 +48,12 @@ const groups = [
 				<p class="t-label">// anatomy of a score</p>
 				<h2 class="t-h1 mt-2">Every point is auditable.</h2>
 				<p class="t-body mt-3 max-w-[56ch]">
-					Your AEO score is a weighted sum of <strong>12 dimensions</strong> <code>aeorank-cli@0.1.1</code> scores (high / medium / low). Not a citation rank. The 36-row catalog in the repo is archived until a published CLI matches it.
+					Your AEO score is a weighted sum of <strong>36 dimensions</strong> in <strong>5 pillars</strong>: Answer Readiness, Content Structure, Trust &amp; Authority, Technical Foundation, and AI Discovery. Each dimension scores 0–10 and carries a percentage weight; the weights sum to 100. Not a citation rank.
 				</p>
 			</div>
 			<div class="section-meta">
-				<span>12&nbsp;<b>dimensions</b></span>
-				<span>3&nbsp;<b>weights</b></span>
+				<span>36&nbsp;<b>dimensions</b></span>
+				<span>5&nbsp;<b>pillars</b></span>
 				<span>8&nbsp;<b>files</b></span>
 			</div>
 		</div>
@@ -69,7 +83,7 @@ const groups = [
 						</div>
 						<div class="anat-row__bar" aria-hidden="true">
 							<div class="anat-row__bar-fill" style={`width: ${p.weight}%;`}></div>
-							<span class="anat-row__bar-weight font-mono text-[10.5px]">{p.name}</span>
+							<span class="anat-row__bar-weight font-mono text-[10.5px]">{p.weight}%</span>
 						</div>
 						<div class="anat-row__name">
 							<h3 class="t-h3">{p.name}</h3>
@@ -78,8 +92,8 @@ const groups = [
 							</p>
 						</div>
 						<div class="anat-row__kbd">
-							<span class="font-mono text-[10.5px] ink-3">source</span>
-							<code class="ml-2">aeorank-cli@0.1.1</code>
+							<span class="font-mono text-[10.5px] ink-3">checks</span>
+							<code class="ml-2">{p.subs.length} dims</code>
 						</div>
 					</li>
 				))}
@@ -89,10 +103,10 @@ const groups = [
 			<div class="anat__formula">
 				<span class="font-mono text-[11px] ink-3">score</span>
 				<span class="font-mono text-[11px] ink-3">=</span>
-				<span class="font-mono text-[11px]">Σ (check · weight)</span>
+				<span class="font-mono text-[11px]">Σ (check / 10 · weightPct)</span>
 				<span class="font-mono text-[11px] ink-3">&nbsp;where&nbsp;</span>
 				<span class="font-mono text-[11px]">check ∈ 0…10</span>
-				<span class="font-mono text-[11px] ink-3">&nbsp;and&nbsp;weight ∈ high, medium, low</span>
+				<span class="font-mono text-[11px] ink-3">&nbsp;and&nbsp;Σ weightPct = 100</span>
 			</div>
 		</div>
 

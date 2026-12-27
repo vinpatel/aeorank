@@ -59,7 +59,7 @@ export async function scanUrl(
 	let existingLlmsTxt: string | null = null;
 	try {
 		const llmsResult = await scanFetcher(`${origin}/llms.txt`);
-		if (llmsResult.status === 200 && llmsResult.html.startsWith("#")) {
+		if (llmsResult.status === 200 && looksLikeLlmsTxt(llmsResult.html)) {
 			existingLlmsTxt = llmsResult.html;
 		}
 	} catch {
@@ -159,4 +159,22 @@ function detectPlatform(pages: ScannedPage[]): string | null {
 		if (page.platformHint) return page.platformHint;
 	}
 	return null;
+}
+
+/**
+ * Whether a 200 response for /llms.txt is a real llms.txt rather than an HTML
+ * page served for every path. An llms.txt starts with its "# Title" line; a
+ * BOM, blank lines and leading HTML comments (such as an attribution comment,
+ * which renders invisibly in Markdown) may come before it.
+ */
+export function looksLikeLlmsTxt(body: string): boolean {
+	let rest = body.replace(/^\uFEFF/, "");
+	for (;;) {
+		rest = rest.trimStart();
+		if (!rest.startsWith("<!--")) break;
+		const end = rest.indexOf("-->");
+		if (end === -1) return false;
+		rest = rest.slice(end + 3);
+	}
+	return rest.startsWith("#");
 }

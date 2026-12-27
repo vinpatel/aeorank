@@ -1,10 +1,30 @@
 ---
 title: compare
-description: Diff two scan JSON files. Not a command on aeorank-cli@0.1.1.
+description: Compare two aeorank-cli JSON scan results, overall and per dimension.
 ---
 
-:::caution[Not in npm 0.1.1]
-Published `aeorank-cli@0.1.1` commands are `scan` and `init` only. `compare` is not in that CLI's `--help`.
-:::
+`aeorank-cli compare` reads two JSON scan results and prints the score change, overall and per dimension.
 
-If you have two JSON scan results (from `--format json`), diff `score` and `dimensions` with any JSON tool. Canonical dimension count is `dimensions.length` (**12** on 0.1.1).
+## Usage
+
+```bash
+npx aeorank-cli compare <before.json> <after.json>
+```
+
+Save scans as JSON first:
+
+```bash
+npx aeorank-cli scan https://your-site.com --json --no-files --no-report > before.json
+# ...deploy fixes...
+npx aeorank-cli scan https://your-site.com --json --no-files --no-report > after.json
+npx aeorank-cli compare before.json after.json
+```
+
+## Output
+
+- **Overall:** before score → after score, with the change in points.
+- **Per dimension:** for each dimension in the `after` file, before score → after score and the change. A dimension missing from the `before` file counts as 0 there.
+
+The command exits with code 1 if either file is missing or is not valid JSON.
+
+Score movement is technical readiness, not a citation timeline.

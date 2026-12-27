@@ -3,7 +3,7 @@ title: Grades
 description: Letter grades for technical readiness — not citation outcomes.
 ---
 
-AEOrank maps the 0–100 score to a letter. Grades describe **crawler access and extractability**, not whether ChatGPT will cite you. There is no citation guarantee.
+AEOrank maps the 0–100 score to a letter (`getGrade` in `@aeorank/core`). Grades describe **crawler access and extractability**, not whether ChatGPT will cite you. There is no citation guarantee.
 
 ## Grade scale
 
@@ -21,7 +21,8 @@ We do **not** label grades “highly cited,” “consistently visible,” or �
 ## What to do with a low grade
 
 1. Unblock GPTBot / ClaudeBot / PerplexityBot / Google-Extended in `robots.txt` if they are disallowed.
-2. Deploy the 8 files `aeorank-cli@0.1.1` writes.
-3. Rescan. Score movement is technical readiness, not a citation timeline.
+2. Deploy the 8 files `aeorank-cli` writes.
+3. Check Topical Authority (`topic-coherence`): below 6/10 it caps the whole score. See [How Scores Work](/scoring/calculation/).
+4. Rescan. Score movement is technical readiness, not a citation timeline.
 
-The GitHub Action can fail a PR when a gated crawler is **blocked**. `aeorank-cli@0.1.1` itself does not ship `--fail-on-crawler-block`.
+To fail CI when a gated crawler is **blocked**, run `aeorank-cli scan --fail-on-crawler-block` (exit code 2) or use the [GitHub Action](/github-action/) `fail-on-crawler-block` input.

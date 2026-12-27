@@ -1,107 +1,87 @@
 ---
-title: 12 dimensions
-description: The 12 dimensions aeorank-cli@0.1.1 actually scores (high / medium / low).
+title: 36 dimensions
+description: The 36 dimensions aeorank-cli scores, grouped into 5 pillars with percentage weights.
 ---
 
-`npx aeorank-cli@0.1.1` scores **12 dimensions**. Each is 0–10 with a `high` / `medium` / `low` weight. JSON has a `dimensions` array; there is no `dimensionCount` field on this release. The in-repo 36-row catalog is [archived](/scoring/dimensions-catalog/) until a published CLI matches it.
+`npx aeorank-cli scan` scores **36 dimensions** in **5 pillars**. Each dimension is scored 0–10 and carries a percentage weight (`weightPct`). The 36 weights sum to 100. Full descriptions are in the [dimension catalog](/scoring/dimensions-catalog/).
 
 This is technical readiness (crawler access + extractability), **not** a citation rank.
 
-## High
+JSON output has a `dimensions` array (36 entries) and a `dimensionCount` field. Each entry has `id`, `name`, `score`, `maxScore`, `weightPct`, `status`, `hint`. Use `--pillar <id>` to show one pillar.
 
-### llms.txt Presence
+## Pillars
 
-**ID:** `llms-txt`
+| Pillar | `--pillar` id | Dimensions | Total weight |
+|--------|---------------|-----------:|-------------:|
+| Answer Readiness | `answer-readiness` | 7 | 26% |
+| Content Structure | `content-structure` | 8 | 25% |
+| Trust & Authority | `trust-authority` | 3 | 12% |
+| Technical Foundation | `technical-foundation` | 9 | 25% |
+| AI Discovery | `ai-discovery` | 9 | 12% |
 
-Checks for a root `/llms.txt`. Agent-docs hygiene, not a citation guarantee.
+## Answer Readiness (26%)
 
-### Schema.org Markup
+| ID | Name | Weight |
+|----|------|-------:|
+| `topic-coherence` | Topical Authority | 7% |
+| `original-data` | Original Research & Data | 5% |
+| `fact-density` | Fact & Data Density | 4% |
+| `duplicate-content` | Duplicate Content | 4% |
+| `cross-page-duplication` | Cross-Page Duplication | 2% |
+| `evidence-packaging` | Evidence Packaging | 2% |
+| `citation-ready-writing` | Citation-Ready Writing | 2% |
 
-**ID:** `schema-markup`
+`topic-coherence` also gates the total: below 6/10, the site score is capped. See [How Scores Work](/scoring/calculation/).
 
-JSON-LD / microdata types present on the scanned pages.
+## Content Structure (25%)
 
-### Content Structure
+| ID | Name | Weight |
+|----|------|-------:|
+| `content-structure` | Content Structure | 5% |
+| `answer-first` | Answer-First Formatting | 4% |
+| `qa-format` | Q&A Content Format | 4% |
+| `direct-answer-density` | Direct Answer Density | 4% |
+| `query-answer-alignment` | Query-Answer Alignment | 2% |
+| `tables-lists` | Tables & Lists | 2% |
+| `definition-patterns` | Definition Patterns | 2% |
+| `entity-disambiguation` | Entity Disambiguation | 2% |
 
-**ID:** `content-structure`
+## Trust & Authority (12%)
 
-Headings, hierarchy, and extractable blocks.
+| ID | Name | Weight |
+|----|------|-------:|
+| `eeat-signals` | E-E-A-T Signals | 6% |
+| `internal-linking` | Internal Linking | 4% |
+| `citation-anchors` | Citation Anchors | 2% |
 
-## Medium
+## Technical Foundation (25%)
 
-### AI Crawler Access
+| ID | Name | Weight |
+|----|------|-------:|
+| `llms-txt` | llms.txt Presence | 5% |
+| `faq-speakable` | FAQ & Speakable | 5% |
+| `schema-markup` | Schema.org Markup | 4% |
+| `ai-crawler-access` | AI Crawler Access | 3% |
+| `meta-descriptions` | Meta Descriptions | 2% |
+| `semantic-html` | Semantic HTML | 2% |
+| `extraction-friction` | Extraction Friction | 2% |
+| `image-context` | Image Context for AI | 1% |
+| `schema-coverage` | Schema Coverage | 1% |
 
-**ID:** `ai-crawler-access`
+`ai-crawler-access` reads `robots.txt` for GPTBot, ClaudeBot, PerplexityBot and Google-Extended. Each bot is allow / block / unknown. A missing `robots.txt` is **unknown**, not blocked. `--fail-on-crawler-block` exits with code 2 when one of those bots is **disallowed**.
 
-Reads `robots.txt` for GPTBot, ClaudeBot, PerplexityBot, Google-Extended. Status is allow / block / unknown. A missing `robots.txt` is **unknown**, not blocked.
+## AI Discovery (12%)
 
-`--fail-on-crawler-block` is **not** a flag on `aeorank-cli@0.1.1`. The GitHub Action input `fail-on-crawler-block` can fail a Check when a gated bot is **disallowed**.
+| ID | Name | Weight |
+|----|------|-------:|
+| `content-cannibalization` | Content Cannibalization | 2% |
+| `https-redirects` | HTTPS & Redirects | 2% |
+| `page-freshness` | Page Freshness | 2% |
+| `publishing-velocity` | Publishing Velocity | 1% |
+| `content-licensing` | Content Licensing | 1% |
+| `canonical-urls` | Canonical URLs | 1% |
+| `sitemap` | Sitemap Presence | 1% |
+| `rss-feed` | RSS/Atom Feed | 1% |
+| `visible-dates` | Visible Date Signals | 1% |
 
-### Answer-First Formatting
-
-**ID:** `answer-first`
-
-Whether the page leads with a direct answer.
-
-### FAQ & Speakable
-
-**ID:** `faq-speakable`
-
-FAQPage / speakable markup.
-
-### E-E-A-T Signals
-
-**ID:** `eeat-signals`
-
-Author, organization, and trust cues in the HTML.
-
-### Meta Descriptions
-
-**ID:** `meta-descriptions`
-
-Presence and quality of meta description.
-
-### Citation Anchors
-
-**ID:** `citation-anchors`
-
-Stable heading ids for deep links. This is markup, not a promise that models will cite you.
-
-## Low
-
-### Sitemap Presence
-
-**ID:** `sitemap`
-
-A discoverable sitemap.
-
-### HTTPS & Redirects
-
-**ID:** `https-redirects`
-
-HTTPS and redirect hygiene.
-
-### Page Freshness
-
-**ID:** `page-freshness`
-
-Visible date / last-modified signals.
-
-## Quick reference
-
-| Weight | ID | Name |
-|--------|----|------|
-| high | `llms-txt` | llms.txt Presence |
-| high | `schema-markup` | Schema.org Markup |
-| high | `content-structure` | Content Structure |
-| medium | `ai-crawler-access` | AI Crawler Access |
-| medium | `answer-first` | Answer-First Formatting |
-| medium | `faq-speakable` | FAQ & Speakable |
-| medium | `eeat-signals` | E-E-A-T Signals |
-| medium | `meta-descriptions` | Meta Descriptions |
-| medium | `citation-anchors` | Citation Anchors |
-| low | `sitemap` | Sitemap Presence |
-| low | `https-redirects` | HTTPS & Redirects |
-| low | `page-freshness` | Page Freshness |
-
-`ai.txt` is **not** in this list and is **not** one of the 8 generated files.
+`content-licensing` checks for a `/ai.txt` file and `license` / `usageInfo` in schema.org data. The CLI does not generate `ai.txt`; see [ai.txt](/files/ai-txt/).
