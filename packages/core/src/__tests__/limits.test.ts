@@ -12,6 +12,7 @@ import { scanUrl } from "../scanner/index.js";
 import { parsePage } from "../scanner/parser.js";
 import { sitemapUrlsFromRobots } from "../scanner/robots.js";
 import { scoreSitemap } from "../scorer/dimensions.js";
+import type { ScanMeta } from "../types.js";
 
 function mockFetcher(responses: Record<string, Partial<FetchResult>>) {
 	const calls: string[] = [];
@@ -99,6 +100,37 @@ describe("sitemap discovery", () => {
 		expect(result.meta.sitemapXml).toContain("<urlset");
 		expect(result.meta.sitemapXml).toContain("https://example.com/from-robots");
 		expect(scoreSitemap(result.pages, result.meta).score).toBeGreaterThan(0);
+	});
+
+	it("scores 10 with lastmod dates, 8 without, 0 with no sitemap (#33)", () => {
+		const base: Omit<ScanMeta, "sitemapXml" | "sitemapLastmods"> = {
+			url: "https://example.com",
+			robotsTxt: { raw: null, crawlerAccess: {}, crawlDelay: null },
+			existingLlmsTxt: null,
+			platform: null,
+			responseTimeMs: 0,
+			aiTxt: null,
+		};
+		const withLastmod =
+			"<urlset><url><loc>https://example.com/</loc><lastmod>2026-12-01</lastmod></url></urlset>";
+		const withoutLastmod = "<urlset><url><loc>https://example.com/</loc></url></urlset>";
+		const index =
+			"<sitemapindex><sitemap><loc>https://example.com/a.xml</loc></sitemap></sitemapindex>";
+		const meta = (m: Pick<ScanMeta, "sitemapXml" | "sitemapLastmods">): ScanMeta => ({
+			...base,
+			...m,
+		});
+
+		const full = scoreSitemap([], meta({ sitemapXml: withLastmod, sitemapLastmods: [] }));
+		expect(full.score).toBe(10);
+		expect(full.hint).toBe("Sitemap is up to date");
+		expect(scoreSitemap([], meta({ sitemapXml: withoutLastmod, sitemapLastmods: [] })).score).toBe(
+			8,
+		);
+		expect(
+			scoreSitemap([], meta({ sitemapXml: index, sitemapLastmods: ["2026-12-01"] })).score,
+		).toBe(10);
+		expect(scoreSitemap([], meta({ sitemapXml: null, sitemapLastmods: [] })).score).toBe(0);
 	});
 
 	it("fetches a sitemap index but only a bounded number of children", async () => {
