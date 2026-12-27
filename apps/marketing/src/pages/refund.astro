@@ -1,0 +1,32 @@
+---
+import Legal from "../layouts/Legal.astro";
+import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
+// DRAFT for Vin's review before this page merges.
+---
+
+<Legal
+	title="Refund Policy — AEOrank"
+	description="How canceling and refunds work for AEOrank Pro and Agency."
+	route="/ inspector / refund"
+	coord="REF"
+	label="refund policy"
+	heading="Refunds, plainly."
+	lead="Monthly plans, cancel any time, and a 14-day refund on your first payment if the hosted service does not work for your site."
+	updated="December 26, 2026"
+>
+	<h2>Cancel any time</h2>
+	<p>Cancel from <strong>Manage billing</strong> on the Plans page in the dashboard. You keep your plan until the end of the month you paid for and are not charged again.</p>
+
+	<h2>First payment: 14-day refund</h2>
+	<p>If you are not satisfied within 14 days of your first Pro or Agency payment, email us and we refund that payment in full. No form, no questions beyond your account email.</p>
+
+	<h2>Renewals</h2>
+	<p>Renewal payments are not refunded for a partly used month, except where the law requires it or a billing error was ours (for example, a duplicate charge). Billing errors are always refunded in full.</p>
+
+	<h2>Plan changes</h2>
+	<p>Switching between Pro and Agency in <strong>Manage billing</strong> is prorated by Stripe: you pay or are credited the difference for the rest of the month.</p>
+
+	<h2>How to ask</h2>
+	<p>Email <a href={`mailto:${CONTACT_EMAIL}?subject=Refund%20request`} class="ilink">{CONTACT_EMAIL}</a> from your account email. Refunds go back to the original payment method through Stripe, usually within 5 to 10 business days.</p>
+	<p>Seller: <strong>{SELLER_ENTITY}</strong>.</p>
+</Legal>

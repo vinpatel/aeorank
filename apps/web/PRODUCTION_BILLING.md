@@ -172,9 +172,10 @@ deploy. If a variable you know is set shows as `missing`, check whether it is ma
 **Sensitive** in Vercel, because `vercel pull` may not download sensitive values.
 
 **The "experimental" labels come off only when every row is OK** and the customer portal
-(section 4) is enabled in live mode. That covers README ("Dashboard (experimental)", "SaaS
-Dashboard (experimental)") and the marketing site (`Hero.astro`, `OpenSource.astro`,
-`Pricing.astro`). Until then, keep them.
+(section 4) is enabled in live mode. The branch `revenue-aeorank-copy` already removes them
+from README and the marketing site and adds `/pricing`, `/terms`, `/refund` and `/contact`.
+Merge it only after this check is all OK and one real live checkout (and refund) has
+gone through end to end.
 
 ## Synthetic end-to-end check
 

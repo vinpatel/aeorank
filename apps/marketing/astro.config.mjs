@@ -8,7 +8,7 @@ export default defineConfig({
 	site: "https://aeorank.dev",
 	integrations: [
 		preact(),
-		// lastmod = build time. The site is 3 static pages rebuilt on each deploy.
+		// lastmod = build time. The site is a few static pages rebuilt on each deploy.
 		sitemap({ lastmod: new Date() }),
 		aeorank({
 			siteName: "AEOrank",

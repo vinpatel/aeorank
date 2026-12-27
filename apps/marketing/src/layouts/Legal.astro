@@ -1,0 +1,59 @@
+---
+// Shared shell for the plain-text policy pages (/terms, /refund, /contact).
+import Base from "./Base.astro";
+
+interface Props {
+	title: string;
+	description: string;
+	route: string;
+	coord: string;
+	label: string;
+	heading: string;
+	lead: string;
+	updated?: string;
+}
+
+const { title, description, route, coord, label, heading, lead, updated } = Astro.props;
+---
+
+<Base title={title} description={description} route={route}>
+	<section class="section section-first">
+		<div class="wrap rail" style="max-width: 880px">
+			<span class="rail-tick" style="top:0"></span>
+			<span class="rail-coord" style="top:0">{coord}</span>
+
+			<p class="t-label">// {label}</p>
+			<h1 class="t-display mt-3">{heading}</h1>
+			<p class="t-lead mt-4 max-w-[58ch]">{lead}</p>
+			{updated && <p class="font-mono text-[11px] ink-3 mt-3">Last updated: {updated}</p>}
+
+			<article class="prose-v2 mt-10">
+				<slot />
+			</article>
+		</div>
+	</section>
+</Base>
+
+<style>
+	.prose-v2 { color: var(--color-ink-2); font-size: 15px; line-height: 1.75; }
+	.prose-v2 :global(h2) {
+		font-size: 22px;
+		font-weight: 620;
+		letter-spacing: -0.02em;
+		color: var(--color-ink);
+		margin: 2.25rem 0 0.75rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--color-rule);
+	}
+	.prose-v2 :global(p) { margin: 0 0 1rem; }
+	.prose-v2 :global(ul) { margin: 0.5rem 0 1rem; padding-left: 1.25rem; }
+	.prose-v2 :global(li) { margin: 0.3rem 0; }
+	.prose-v2 :global(strong) { color: var(--color-ink); font-weight: 600; }
+	.prose-v2 :global(code) {
+		background: var(--color-paper-2);
+		border: 1px solid var(--color-rule);
+		padding: 1px 5px;
+		border-radius: 3px;
+		font-size: 12.5px;
+	}
+</style>

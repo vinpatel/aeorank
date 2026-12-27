@@ -21,7 +21,7 @@
   <a href="https://aeorank.dev">Website</a> &nbsp;·&nbsp;
   <a href="https://docs.aeorank.dev">Docs</a> &nbsp;·&nbsp;
   <a href="https://docs.aeorank.dev/getting-started/">CLI scan</a> &nbsp;·&nbsp;
-  <a href="https://app.aeorank.dev">Dashboard (experimental)</a> &nbsp;·&nbsp;
+  <a href="https://app.aeorank.dev">Dashboard</a> &nbsp;·&nbsp;
   <a href="https://github.com/marketplace/actions/aeorank-aeo-scanner">GitHub Action</a> &nbsp;·&nbsp;
   <a href="https://github.com/apps/aeorank">GitHub App</a>
 </p>
@@ -176,14 +176,17 @@ export default withAeorank({
 // → The 8 generated AEO files now served at your site root
 ```
 
-## SaaS Dashboard (experimental)
+## Hosted dashboard
 
-The working score path is the CLI above — no account. The hosted dashboard at [app.aeorank.dev](https://app.aeorank.dev) is **experimental** (Clerk Development), not a Production signup flow:
+The CLI above needs no account. The hosted dashboard at [app.aeorank.dev](https://app.aeorank.dev) adds scan history, scheduled rescans and more sites and scans:
 
-- Add a public URL → 36-dimension breakdown (when the hosted instance is available)
+- Add a public URL → 36-dimension breakdown
 - Download the 8 generated files as a ZIP
-- Free tier: 1 site, 3 scans/month (CLI stays unlimited)
-- Pro $29: 5 sites, 50 scans/month
+- Free: 1 site, 3 scans/month (CLI stays unlimited)
+- Pro $29/mo: 5 sites, 50 scans/month
+- Agency $99/mo: 50 sites, 500 scans/month
+
+Monthly, cancel any time. See [pricing](https://aeorank.dev/pricing), [terms](https://aeorank.dev/terms) and [refunds](https://aeorank.dev/refund).
 
 ## Packages
 

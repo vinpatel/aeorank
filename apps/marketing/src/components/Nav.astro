@@ -16,9 +16,9 @@ import AeorankMark from "./AeorankMark.astro";
 
 		<!-- Desktop links -->
 		<div class="nav__links">
-			<a href="#anatomy" class="nav__link" data-section="anatomy">How It Works</a>
-			<a href="#files" class="nav__link" data-section="files">Features</a>
-			<a href="#pricing" class="nav__link" data-section="pricing">Pricing</a>
+			<a href="/#anatomy" class="nav__link" data-section="anatomy">How It Works</a>
+			<a href="/#files" class="nav__link" data-section="files">Features</a>
+			<a href="/#pricing" class="nav__link" data-section="pricing">Pricing</a>
 			<a href="/scoreboard" class="nav__link">Scoreboard</a>
 			<a href="https://docs.aeorank.dev" class="nav__link" target="_blank" rel="noopener">Docs</a>
 		</div>
@@ -38,7 +38,7 @@ import AeorankMark from "./AeorankMark.astro";
 				<span class="nav__star-label">Star</span>
 				<span class="nav__star-count" data-gh-stars aria-live="polite"></span>
 			</a>
-			<a href={HOSTED_APP_HREF} class="nav__link nav__link--subtle" title="Clerk Development instance — not required to scan">Hosted (dev)</a>
+			<a href={HOSTED_APP_HREF} class="nav__link nav__link--subtle" title="Hosted dashboard. Not required to scan.">Sign in</a>
 			<a href={CLI_INSTALL_HREF} class="nav__cta">
 				Scan with CLI
 				<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -67,9 +67,9 @@ import AeorankMark from "./AeorankMark.astro";
 	<!-- Mobile menu -->
 	<div id="nav-mobile" class="nav__mobile" aria-hidden="true">
 		<div class="nav__mobile-inner">
-			<a href="#anatomy" class="nav__mlink" data-closes-menu>How It Works</a>
-			<a href="#files" class="nav__mlink" data-closes-menu>Features</a>
-			<a href="#pricing" class="nav__mlink" data-closes-menu>Pricing</a>
+			<a href="/#anatomy" class="nav__mlink" data-closes-menu>How It Works</a>
+			<a href="/#files" class="nav__mlink" data-closes-menu>Features</a>
+			<a href="/#pricing" class="nav__mlink" data-closes-menu>Pricing</a>
 			<a href="/scoreboard" class="nav__mlink">Scoreboard</a>
 			<a href="https://docs.aeorank.dev" class="nav__mlink" target="_blank" rel="noopener">Docs</a>
 			<hr class="hr-hair my-2" />
@@ -82,7 +82,7 @@ import AeorankMark from "./AeorankMark.astro";
 					Scan with CLI
 				</a>
 			</div>
-			<a href={HOSTED_APP_HREF} class="nav__mlink" title="Clerk Development instance — not required to scan">Hosted app (dev)</a>
+			<a href={HOSTED_APP_HREF} class="nav__mlink" title="Hosted dashboard. Not required to scan.">Hosted dashboard</a>
 		</div>
 	</div>
 </nav>

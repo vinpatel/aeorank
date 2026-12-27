@@ -1,0 +1,26 @@
+---
+import Legal from "../layouts/Legal.astro";
+import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
+---
+
+<Legal
+	title="Contact — AEOrank"
+	description="How to reach AEOrank for billing, support, privacy and security."
+	route="/ inspector / contact"
+	coord="MAIL"
+	label="contact"
+	heading="Talk to a human."
+	lead="One inbox for billing, support and sales. We answer within two business days."
+>
+	<h2>Billing and support</h2>
+	<p>Email <a href={`mailto:${CONTACT_EMAIL}`} class="ilink">{CONTACT_EMAIL}</a>. For billing, send it from your account email so we can find your subscription. To cancel or change your card, use <strong>Manage billing</strong> on the Plans page in the dashboard.</p>
+
+	<h2>Bugs and feature requests</h2>
+	<p>Open an issue on <a href="https://github.com/vinpatel/aeorank/issues" class="ilink">GitHub</a>.</p>
+
+	<h2>Security</h2>
+	<p>Report vulnerabilities privately through <a href="https://github.com/vinpatel/aeorank/security" class="ilink">GitHub security advisories</a>.</p>
+
+	<h2>Seller</h2>
+	<p>Hosted plans are sold by <strong>{SELLER_ENTITY}</strong>. See the <a href="/terms" class="ilink">terms</a>, <a href="/refund" class="ilink">refund policy</a> and <a href="/privacy" class="ilink">privacy policy</a>.</p>
+</Legal>
