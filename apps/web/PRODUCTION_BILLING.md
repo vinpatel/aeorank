@@ -154,3 +154,16 @@ deploy. If a variable you know is set shows as `missing`, check whether it is ma
 (section 4) is enabled in live mode. That covers README ("Dashboard (experimental)", "SaaS
 Dashboard (experimental)") and the marketing site (`Hero.astro`, `OpenSource.astro`,
 `Pricing.astro`). Until then, keep them.
+
+## Synthetic end-to-end check
+
+After a redeploy and an all-OK `check-prod-env.mjs`, prove a hosted scan works with a
+throwaway account (synthetic email, created and deleted through the Clerk Backend API):
+
+```sh
+CLERK_SECRET_KEY=... node apps/web/scripts/e2e-hosted-scan.mjs --site https://aeorank.dev
+```
+
+It adds the site, waits for the QStash scan to finish, checks the report and that the ZIP
+holds the 8 files, then deletes the site, its scans and the user (`--keep` skips cleanup).
+The key is read from the environment and never printed. Exit 0 only when every check passes.
