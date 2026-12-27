@@ -1,0 +1,17 @@
+---
+import Base from "../layouts/Base.astro";
+import Pricing from "../components/Pricing.astro";
+import FAQ from "../components/FAQ.astro";
+import AgentFix from "../components/AgentFix.astro";
+import { AGENT_FIX_OFFER } from "../lib/offer";
+---
+
+<Base
+	title="Pricing — AEOrank"
+	description={`AEOrank pricing. The MIT CLI is free with unlimited local scans. Hosted Pro is $29/mo (5 sites, 50 scans). Agency is $99/mo (50 sites, 500 scans). Agent-run fixes are ${AGENT_FIX_OFFER.label}. Cancel any time.`}
+	route="/ inspector / pricing"
+>
+	<Pricing first />
+	<AgentFix />
+	<FAQ />
+</Base>

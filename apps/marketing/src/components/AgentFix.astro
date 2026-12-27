@@ -1,0 +1,71 @@
+---
+// "Agent-run AEO fixes" offer. Price comes from src/lib/offer.ts
+// (AGENT_FIX_PRICING switches between the monthly and one-time prices).
+import { CONTACT_EMAIL } from "../lib/cta";
+import { AGENT_FIX_OFFER, AGENT_FIX_PAYMENT_LINK } from "../lib/offer";
+
+const offer = AGENT_FIX_OFFER;
+const buyHref =
+	AGENT_FIX_PAYMENT_LINK ||
+	`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Agent-run AEO fixes (${offer.label})`)}`;
+const buyLabel = AGENT_FIX_PAYMENT_LINK
+	? `Get agent-run fixes — ${offer.label}`
+	: `Request agent-run fixes — ${offer.label}`;
+---
+
+<section id="agent-fixes" class="section" data-offer-mode={offer.mode}>
+	<div class="wrap rail">
+		<span class="rail-tick" style="top:0"></span>
+		<span class="rail-coord" style="top:0">PR</span>
+
+		<div class="section-head">
+			<div>
+				<p class="t-label">// done for you</p>
+				<h2 class="t-h1 mt-2">Agent-run AEO fixes.</h2>
+				<p class="t-body mt-3 max-w-[58ch]">
+					Prefer not to apply the fixes yourself? AEOrank's agents scan your public site and draft
+					fix pull requests against your repository. A person reviews each one before it opens, and
+					nothing reaches your site until you merge it. You see the score before and after every fix.
+				</p>
+			</div>
+		</div>
+
+		<article class="fix-offer cropped" data-reveal>
+			<span class="cr-tl" aria-hidden="true"></span>
+			<span class="cr-br" aria-hidden="true"></span>
+			<div class="fix-offer__price">
+				<span class="fix-offer__num">{offer.price}</span>
+				<span class="fix-offer__unit font-mono">{offer.unit}</span>
+			</div>
+			<p class="t-caption mt-1">{offer.billing}</p>
+			<ul class="fix-offer__list mt-4">
+				{offer.includes.map((item) => (
+					<li class="font-mono text-[12px]"><span class="sig sig-ok">✓</span><span class="ml-2">{item}</span></li>
+				))}
+			</ul>
+			<p class="t-caption mt-4">
+				You give access to the one repository only, and can revoke it at any time. The score measures
+				crawler access and extractability; it does not guarantee that any AI system cites or ranks your
+				site. See the <a href="/terms" class="ilink">terms</a> and
+				<a href="/refund" class="ilink">refund policy</a>.
+			</p>
+			<a href={buyHref} class="btn btn-ink justify-center mt-5">{buyLabel}</a>
+		</article>
+	</div>
+</section>
+
+<style>
+	.fix-offer {
+		background: var(--color-page);
+		border: 1px solid var(--color-ink);
+		border-radius: 4px;
+		padding: 22px;
+		max-width: 560px;
+		display: flex;
+		flex-direction: column;
+	}
+	.fix-offer__price { display: flex; align-items: baseline; gap: 4px; }
+	.fix-offer__num { font-size: 40px; font-weight: 640; letter-spacing: -0.035em; line-height: 1; }
+	.fix-offer__unit { color: var(--color-ink-3); font-size: 13px; }
+	.fix-offer__list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+</style>
