@@ -412,10 +412,16 @@ export function scoreMetaDescriptions(pages: ScannedPage[], _meta: ScanMeta): Di
 /** Dimension 9: Sitemap Presence (low weight) */
 export function scoreSitemap(pages: ScannedPage[], meta: ScanMeta): DimensionScore {
 	const hasSitemap = meta.sitemapXml !== null;
+	// lastmod dates come from the sitemap itself or, for a sitemap index, from
+	// its child sitemaps (collected during discovery into sitemapLastmods).
+	const hasLastmod =
+		(meta.sitemapLastmods?.length ?? 0) > 0 || /<lastmod>/i.test(meta.sitemapXml ?? "");
 
 	let score: number;
-	if (hasSitemap) {
-		score = 8; // Sitemap exists (we don't parse lastmod in detail here)
+	if (hasSitemap && hasLastmod) {
+		score = 10;
+	} else if (hasSitemap) {
+		score = 8;
 	} else {
 		score = 0;
 	}
