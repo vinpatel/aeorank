@@ -1,4 +1,4 @@
-import { normalizeSubscriptionPlan } from "@/lib/checkout-plan";
+import { entitledPaidPlan } from "@/lib/checkout-plan";
 import { PLANS, type PlanKey } from "@/lib/stripe";
 import { createServiceSupabaseClient } from "@/lib/supabase";
 import { auth, currentUser } from "@clerk/nextjs/server";
@@ -23,14 +23,13 @@ export async function getCurrentPlan(): Promise<PlanKey> {
 			const supabase = createServiceSupabaseClient();
 			const { data } = await supabase
 				.from("subscriptions")
-				.select("plan, status")
+				.select("plan, status, current_period_end")
 				.eq("user_id", userId)
 				.maybeSingle();
 
-			if (data && (data.status === "active" || data.status === "trialing")) {
-				const key = normalizeSubscriptionPlan(data.plan as string);
-				if (key === "pro" || key === "api") return key;
-			}
+			// active/trialing, or past_due within the grace period.
+			const key = entitledPaidPlan(data);
+			if (key) return key;
 		} catch {
 			// Supabase not yet configured
 		}
@@ -49,6 +48,7 @@ export interface SubscriptionRow {
 	plan: string | null;
 	status: string | null;
 	stripe_customer_id: string | null;
+	current_period_end: string | null;
 }
 
 /**
@@ -63,7 +63,7 @@ export async function getSubscriptionRow(userId: string | null): Promise<Subscri
 		const supabase = createServiceSupabaseClient();
 		const { data } = await supabase
 			.from("subscriptions")
-			.select("plan, status, stripe_customer_id")
+			.select("plan, status, stripe_customer_id, current_period_end")
 			.eq("user_id", userId)
 			.maybeSingle();
 		return (data as SubscriptionRow | null) ?? null;

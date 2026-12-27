@@ -7,6 +7,7 @@ import {
 	internalKeyToPaidSlug,
 	normalizeSubscriptionPlan,
 	parsePaidPlanSlug,
+	pastDueGraceEndsAt,
 } from "@/lib/checkout-plan";
 import { getCurrentPlan, getSubscriptionRow } from "@/lib/plan";
 import { PLANS } from "@/lib/stripe";
@@ -39,6 +40,14 @@ export default async function UpgradePage({
 		? internalKeyToPaidSlug(normalizeSubscriptionPlan(subscription?.plan))
 		: null;
 	const isPastDue = hasPortal && subscription?.status === "past_due";
+	const graceEndsAt = isPastDue ? pastDueGraceEndsAt(subscription) : null;
+	const inGrace = graceEndsAt !== null && Date.now() < graceEndsAt.getTime();
+	const graceEndsLabel = graceEndsAt?.toLocaleDateString("en-US", {
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+		timeZone: "UTC",
+	});
 
 	const proPriceId = getStripePriceIdForPaidPlan("pro");
 	const agencyPriceId = getStripePriceIdForPaidPlan("agency");
@@ -107,7 +116,8 @@ export default async function UpgradePage({
 					Plans & Pricing
 				</h1>
 				<p style={{ color: "var(--text-secondary)", margin: 0, fontSize: "15px" }}>
-					Choose the plan that fits your AEO workflow. Same 36 dimensions and 8 files on every plan. Pro is $29/mo. Agency is $99/mo.
+					Choose the plan that fits your AEO workflow. Same 36 dimensions and 8 files on every plan.
+					Pro is $29/mo. Agency is $99/mo.
 				</p>
 			</div>
 
@@ -137,7 +147,10 @@ export default async function UpgradePage({
 					}}
 				>
 					Your last payment for {billedPaidSlug === "pro" ? PLANS.pro.name : PLANS.api.name} did not
-					go through. Use Manage billing to update your payment method.
+					go through.{" "}
+					{inGrace
+						? `You keep your plan until ${graceEndsLabel}. Use Manage billing to update your payment method.`
+						: "Your account is on Free quotas until the payment goes through. Use Manage billing to update your payment method."}
 				</p>
 			)}
 			{checkoutState === "canceled" && (
