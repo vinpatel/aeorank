@@ -124,3 +124,13 @@ create index scans_site_id_idx on scans(site_id);
 create index scans_user_id_idx on scans(user_id);
 create index scans_status_idx on scans(status);
 create index subscriptions_user_id_idx on subscriptions(user_id);
+
+-- History for AEOrank's VOLENT endpoints (see migrations/0003_volent_state.sql)
+create table volent_state (
+  key text primary key,
+  state jsonb not null default '{"scans":[],"fixes":[],"digests":[]}'::jsonb,
+  version bigint not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table volent_state enable row level security;
+insert into volent_state (key) values ('default');

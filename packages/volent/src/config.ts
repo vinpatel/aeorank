@@ -9,7 +9,8 @@
  *   AEORANK_VOLENT_DIGEST_TOKEN  bearer token the volary's daily digest presents (a separate secret)
  *   AEORANK_VOLENT_SITES         JSON list of the sites agents may scan and fix:
  *                                [{"url":"https://volent.dev","repo":"owner/name","base":"main","root":"site/"}]
- *   AEORANK_VOLENT_STORE         path of a JSON file for scan, fix and digest history (default: memory only)
+ *   AEORANK_VOLENT_STORE         path of a JSON file for scan, fix and digest history, or "supabase"
+ *                                for the volent_state table (default: memory only)
  */
 
 export interface VolentSite {
