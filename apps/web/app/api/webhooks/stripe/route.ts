@@ -1,3 +1,4 @@
+import { acceptsWebhookEvent } from "@/lib/billing-guard";
 import {
 	resolvePlanFromCheckoutSession,
 	resolvePlanFromSubscription,
@@ -14,7 +15,9 @@ import type Stripe from "stripe";
  * request.json() would re-serialize the body, breaking Stripe's HMAC signature verification.
  *
  * Fails closed (400) when Stripe-Signature or STRIPE_WEBHOOK_SECRET is missing,
- * or when HMAC verification fails.
+ * or when HMAC verification fails. A test-mode event (livemode false) is also
+ * refused with 400 unless test billing is explicitly allowed off production
+ * (lib/billing-guard.ts), so a test card can never grant a paid plan here.
  *
  * Handles:
  *   - checkout.session.completed → upsert subscription as "active"
@@ -31,6 +34,9 @@ export async function POST(request: NextRequest) {
 	}
 
 	const event = verified.event;
+	if (!acceptsWebhookEvent(event.livemode)) {
+		return NextResponse.json({ error: "Test-mode event refused" }, { status: 400 });
+	}
 	const supabase = createServiceSupabaseClient();
 
 	try {

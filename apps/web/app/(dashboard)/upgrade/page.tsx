@@ -1,5 +1,6 @@
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { ManageBillingButton } from "@/components/ManageBillingButton";
+import { billingReadiness } from "@/lib/billing-guard";
 import {
 	type PaidPlanSlug,
 	getStripePriceIdForPaidPlan,
@@ -49,6 +50,9 @@ export default async function UpgradePage({
 		timeZone: "UTC",
 	});
 
+	// Fail closed: no Checkout button unless a live Stripe key and webhook
+	// secret are configured (lib/billing-guard.ts).
+	const checkoutOpen = billingReadiness().open;
 	const proPriceId = getStripePriceIdForPaidPlan("pro");
 	const agencyPriceId = getStripePriceIdForPaidPlan("agency");
 
@@ -182,7 +186,7 @@ export default async function UpgradePage({
 					const isSelected = selectedPlan === tier.slug;
 					const priceConfigured =
 						tier.slug === "free" ||
-						(tier.slug === "pro" ? Boolean(proPriceId) : Boolean(agencyPriceId));
+						(checkoutOpen && (tier.slug === "pro" ? Boolean(proPriceId) : Boolean(agencyPriceId)));
 
 					return (
 						<div
@@ -333,7 +337,7 @@ export default async function UpgradePage({
 											color: "var(--text-secondary)",
 										}}
 									>
-										Checkout is not configured yet
+										Checkout is not open yet
 									</div>
 								)}
 							</div>

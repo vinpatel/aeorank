@@ -63,6 +63,26 @@ Set these on the production host:
 
 `NEXT_PUBLIC_APP_URL` is used for Stripe **success** and **cancel** return URLs (`/upgrade?checkout=success` / `/upgrade?checkout=canceled`).
 
+## 2a. Fail closed until live keys are set
+
+`lib/billing-guard.ts` decides whether the app may take money. Checkout and the customer
+portal open only when **both** are true:
+
+- `STRIPE_SECRET_KEY` is a live key (`sk_live_` or restricted `rk_live_`), and
+- `STRIPE_WEBHOOK_SECRET` is set (`whsec_`), so a payment is recorded.
+
+Otherwise `/upgrade` shows "Checkout is not open yet" instead of the paid buttons, and the
+server actions throw before calling Stripe ("No payment was taken"). The reason (never a key
+value) is logged server-side.
+
+A test-mode key (`sk_test_`) never opens checkout on the production host
+(`VERCEL_ENV=production` or `NEXT_PUBLIC_APP_URL` = `https://app.aeorank.dev`). For local or
+preview testing, set `AEORANK_BILLING_TEST_MODE=1` explicitly; it is ignored on production.
+The webhook also refuses test-mode events (`livemode: false`) with 400 unless that opt-in
+applies, so a test card cannot grant a paid plan.
+
+Do **not** set `AEORANK_BILLING_TEST_MODE` on the production project.
+
 ## 3. Redeploy
 
 Vercel (and most hosts) bake `NEXT_PUBLIC_*` in at build time. After saving env vars, trigger a production redeploy of `apps/web`. Then confirm:
@@ -104,8 +124,9 @@ How it fits together:
 - Plan switches arrive as `customer.subscription.updated`. The webhook takes the plan from
   the subscription's **current price** (`STRIPE_PRO_PRICE_ID` / `STRIPE_API_PRICE_ID`),
   not from the metadata stamped at Checkout, so the `subscriptions` row follows the switch.
-- `past_due` users get Free quotas (`getCurrentPlan`) but still see a payment-failed notice
-  and **Manage billing** on `/upgrade`.
+- `past_due` users keep their paid plan for 7 days after the failed renewal
+  (`entitledPaidPlan` in `getCurrentPlan`), then fall back to Free quotas. Throughout, they
+  see a payment-failed notice and **Manage billing** on `/upgrade`.
 
 ## 5. Readiness check
 

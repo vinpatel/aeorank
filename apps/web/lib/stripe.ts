@@ -1,3 +1,4 @@
+import { assertBillingOpen } from "@/lib/billing-guard";
 import Stripe from "stripe";
 
 /**
@@ -5,9 +6,14 @@ import Stripe from "stripe";
  * STRIPE_SECRET_KEY is not available during `next build`, so we defer client creation.
  * Use only in server contexts (Route Handlers, Server Actions, webhooks).
  * Never expose to the client — use NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY for browser.
+ *
+ * Fails closed: throws before any Stripe call unless billing-guard says a live
+ * key and webhook secret are configured (test keys only with an explicit
+ * opt-in off the production host).
  */
 export function getStripeClient(): Stripe {
-	return new Stripe(process.env.STRIPE_SECRET_KEY!, {
+	assertBillingOpen();
+	return new Stripe(process.env.STRIPE_SECRET_KEY as string, {
 		apiVersion: "2026-02-25.clover",
 		typescript: true,
 	});
@@ -40,8 +46,8 @@ export const PLANS = {
 	},
 	admin: {
 		name: "Admin",
-		scansPerMonth: Infinity,
-		maxSites: Infinity,
+		scansPerMonth: Number.POSITIVE_INFINITY,
+		maxSites: Number.POSITIVE_INFINITY,
 		priceId: null,
 	},
 } as const;
