@@ -118,4 +118,32 @@ describe("plan resolution from Stripe objects", () => {
 			delete process.env.STRIPE_PRO_PRICE_ID;
 		} else process.env.STRIPE_PRO_PRICE_ID = prevPro;
 	});
+
+	it("follows the current price after a portal plan switch, not stale metadata", () => {
+		const prevPro = process.env.STRIPE_PRO_PRICE_ID;
+		const prevApi = process.env.STRIPE_API_PRICE_ID;
+		process.env.STRIPE_PRO_PRICE_ID = "price_pro_29";
+		process.env.STRIPE_API_PRICE_ID = "price_agency_99";
+
+		const upgraded = {
+			metadata: { plan: "pro" },
+			items: { data: [{ price: { id: "price_agency_99" } }] },
+		} as unknown as Stripe.Subscription;
+		expect(resolvePlanFromSubscription(upgraded)).toBe("api");
+
+		const downgraded = {
+			metadata: { plan: "api" },
+			items: { data: [{ price: { id: "price_pro_29" } }] },
+		} as unknown as Stripe.Subscription;
+		expect(resolvePlanFromSubscription(downgraded)).toBe("pro");
+
+		for (const [key, prev] of [
+			["STRIPE_PRO_PRICE_ID", prevPro],
+			["STRIPE_API_PRICE_ID", prevApi],
+		] as const) {
+			if (prev === undefined) {
+				delete process.env[key];
+			} else process.env[key] = prev;
+		}
+	});
 });

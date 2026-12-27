@@ -97,3 +97,80 @@ export function checkoutAliasRedirects(): {
 		permanent: false as const,
 	}));
 }
+
+/** Where Stripe's customer portal sends the user back to. */
+export function billingPortalReturnUrl(): string {
+	return `${resolveCheckoutAppUrl()}${CANONICAL_CHECKOUT_PATH}`;
+}
+
+/** Stripe subscription statuses that still hold a paid subscription open. */
+export const LIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due"] as const;
+
+/**
+ * True when the user already has a paid subscription in Stripe that has not
+ * ended. `past_due` counts: the subscription still exists and Stripe is
+ * retrying payment, so a second checkout would create a duplicate.
+ */
+export function hasLivePaidSubscription(
+	row: { plan?: string | null; status?: string | null } | null | undefined,
+): boolean {
+	if (!row?.status) return false;
+	if (!(LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(row.status)) return false;
+	return normalizeSubscriptionPlan(row.plan) !== "free";
+}
+
+/** Days a past_due subscriber keeps paid quotas after the failed renewal. */
+export const PAST_DUE_GRACE_DAYS = 7;
+
+/**
+ * Renewal date of a monthly subscription's current period: one calendar month
+ * before `current_period_end`. Both paid plans bill monthly, and the DB keeps
+ * only the period end. When a renewal charge fails, Stripe has already moved
+ * the subscription into the new (unpaid) period, so this is the failed
+ * renewal.
+ */
+function renewalDate(currentPeriodEnd: string): Date | null {
+	const end = new Date(currentPeriodEnd);
+	if (Number.isNaN(end.getTime())) return null;
+	const start = new Date(end);
+	start.setUTCMonth(start.getUTCMonth() - 1);
+	return start;
+}
+
+/**
+ * When a past_due subscriber's grace period ends, or null when there is no
+ * grace (not past_due, or no period end recorded yet).
+ */
+export function pastDueGraceEndsAt(
+	row: { status?: string | null; current_period_end?: string | null } | null | undefined,
+): Date | null {
+	if (row?.status !== "past_due" || !row.current_period_end) return null;
+	const renewed = renewalDate(row.current_period_end);
+	if (!renewed) return null;
+	return new Date(renewed.getTime() + PAST_DUE_GRACE_DAYS * 24 * 60 * 60 * 1000);
+}
+
+/**
+ * Paid plan (`pro` | `api`) the subscription row entitles the user to right
+ * now, or null for none. active and trialing count. past_due counts only
+ * during the grace period, so a failed card does not silently drop a paying
+ * customer to Free while Stripe retries the charge. canceled, unpaid,
+ * incomplete and anything else get no paid quotas.
+ */
+export function entitledPaidPlan(
+	row:
+		| { plan?: string | null; status?: string | null; current_period_end?: string | null }
+		| null
+		| undefined,
+	now: Date = new Date(),
+): "pro" | "api" | null {
+	if (!row?.status) return null;
+	const key = normalizeSubscriptionPlan(row.plan);
+	if (key === "free") return null;
+	if (row.status === "active" || row.status === "trialing") return key;
+	if (row.status === "past_due") {
+		const graceEnds = pastDueGraceEndsAt(row);
+		return graceEnds && now.getTime() < graceEnds.getTime() ? key : null;
+	}
+	return null;
+}

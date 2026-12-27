@@ -2,13 +2,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	CANONICAL_CHECKOUT_PATH,
 	afterAuthPath,
+	billingPortalReturnUrl,
 	checkoutAliasRedirects,
 	checkoutReturnUrls,
+	entitledPaidPlan,
 	getStripePriceIdForPaidPlan,
+	hasLivePaidSubscription,
 	internalKeyToPaidSlug,
 	normalizeSubscriptionPlan,
 	paidPlanToInternalKey,
 	parsePaidPlanSlug,
+	pastDueGraceEndsAt,
 	planFromStripePriceId,
 	resolveCheckoutAppUrl,
 } from "./checkout-plan";
@@ -118,5 +122,86 @@ describe("checkout alias redirects", () => {
 			"/settings/billing",
 		]);
 		expect(redirects.every((r) => r.permanent === false)).toBe(true);
+	});
+});
+
+describe("billingPortalReturnUrl", () => {
+	it("returns to /upgrade on the configured app URL", () => {
+		process.env.NEXT_PUBLIC_APP_URL = "https://app.aeorank.dev/";
+		expect(billingPortalReturnUrl()).toBe("https://app.aeorank.dev/upgrade");
+	});
+
+	it("falls back to localhost when the app URL is unset", () => {
+		expect(billingPortalReturnUrl()).toBe(`http://localhost:3000${CANONICAL_CHECKOUT_PATH}`);
+	});
+});
+
+describe("hasLivePaidSubscription", () => {
+	it("is true for active, trialing and past_due paid plans", () => {
+		for (const status of ["active", "trialing", "past_due"]) {
+			expect(hasLivePaidSubscription({ plan: "pro", status })).toBe(true);
+			expect(hasLivePaidSubscription({ plan: "api", status })).toBe(true);
+			expect(hasLivePaidSubscription({ plan: "agency", status })).toBe(true);
+		}
+	});
+
+	it("is false for ended or not-yet-started subscriptions", () => {
+		for (const status of ["canceled", "incomplete", "incomplete_expired", "unpaid", "paused"]) {
+			expect(hasLivePaidSubscription({ plan: "pro", status })).toBe(false);
+		}
+	});
+
+	it("is false for the free plan whatever the status", () => {
+		expect(hasLivePaidSubscription({ plan: "free", status: "active" })).toBe(false);
+		expect(hasLivePaidSubscription({ plan: null, status: "active" })).toBe(false);
+		expect(hasLivePaidSubscription({ plan: "enterprise", status: "active" })).toBe(false);
+	});
+
+	it("is false when there is no row or no status", () => {
+		expect(hasLivePaidSubscription(null)).toBe(false);
+		expect(hasLivePaidSubscription(undefined)).toBe(false);
+		expect(hasLivePaidSubscription({ plan: "pro", status: null })).toBe(false);
+	});
+});
+
+describe("past_due grace period", () => {
+	// Renewal failed on 2026-12-01; Stripe already moved the period end to 2027-01-01.
+	const pastDue = {
+		plan: "pro",
+		status: "past_due",
+		current_period_end: "2027-01-01T00:00:00.000Z",
+	};
+
+	it("grace ends 7 days after the failed renewal", () => {
+		expect(pastDueGraceEndsAt(pastDue)?.toISOString()).toBe("2026-12-08T00:00:00.000Z");
+	});
+
+	it("keeps paid quotas during the grace period", () => {
+		expect(entitledPaidPlan(pastDue, new Date("2026-12-03T00:00:00Z"))).toBe("pro");
+		expect(entitledPaidPlan({ ...pastDue, plan: "agency" }, new Date("2026-12-07T23:59:00Z"))).toBe(
+			"api",
+		);
+	});
+
+	it("drops to free once the grace period is over", () => {
+		expect(entitledPaidPlan(pastDue, new Date("2026-12-08T00:00:00Z"))).toBeNull();
+		expect(entitledPaidPlan(pastDue, new Date("2026-12-20T00:00:00Z"))).toBeNull();
+	});
+
+	it("gives no grace without a recorded period end", () => {
+		expect(entitledPaidPlan({ ...pastDue, current_period_end: null })).toBeNull();
+		expect(pastDueGraceEndsAt({ ...pastDue, current_period_end: "not a date" })).toBeNull();
+	});
+
+	it("active and trialing are paid; canceled, unpaid, incomplete and free are not", () => {
+		const now = new Date("2026-12-03T00:00:00Z");
+		expect(entitledPaidPlan({ plan: "pro", status: "active" }, now)).toBe("pro");
+		expect(entitledPaidPlan({ plan: "api", status: "trialing" }, now)).toBe("api");
+		for (const status of ["canceled", "unpaid", "incomplete", "incomplete_expired"]) {
+			expect(entitledPaidPlan({ ...pastDue, status }, now)).toBeNull();
+		}
+		expect(entitledPaidPlan({ plan: "free", status: "active" }, now)).toBeNull();
+		expect(entitledPaidPlan(null, now)).toBeNull();
+		expect(pastDueGraceEndsAt({ ...pastDue, status: "active" })).toBeNull();
 	});
 });

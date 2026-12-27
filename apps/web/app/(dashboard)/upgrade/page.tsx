@@ -1,11 +1,16 @@
 import { CheckoutButton } from "@/components/CheckoutButton";
+import { ManageBillingButton } from "@/components/ManageBillingButton";
+import { billingReadiness } from "@/lib/billing-guard";
 import {
 	type PaidPlanSlug,
 	getStripePriceIdForPaidPlan,
+	hasLivePaidSubscription,
 	internalKeyToPaidSlug,
+	normalizeSubscriptionPlan,
 	parsePaidPlanSlug,
+	pastDueGraceEndsAt,
 } from "@/lib/checkout-plan";
-import { getCurrentPlan } from "@/lib/plan";
+import { getCurrentPlan, getSubscriptionRow } from "@/lib/plan";
 import { PLANS } from "@/lib/stripe";
 import { auth } from "@clerk/nextjs/server";
 
@@ -26,6 +31,28 @@ export default async function UpgradePage({
 	const currentPlan = await getCurrentPlan();
 	const currentPaidSlug = internalKeyToPaidSlug(currentPlan);
 
+	// Billing state comes from the Stripe-backed row, not getCurrentPlan():
+	// a past_due subscriber is "free" for quotas but still has a subscription
+	// (and must not be sent to a second Checkout).
+	const subscription = await getSubscriptionRow(userId);
+	const hasPortal =
+		hasLivePaidSubscription(subscription) && Boolean(subscription?.stripe_customer_id);
+	const billedPaidSlug = hasPortal
+		? internalKeyToPaidSlug(normalizeSubscriptionPlan(subscription?.plan))
+		: null;
+	const isPastDue = hasPortal && subscription?.status === "past_due";
+	const graceEndsAt = isPastDue ? pastDueGraceEndsAt(subscription) : null;
+	const inGrace = graceEndsAt !== null && Date.now() < graceEndsAt.getTime();
+	const graceEndsLabel = graceEndsAt?.toLocaleDateString("en-US", {
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+
+	// Fail closed: no Checkout button unless a live Stripe key and webhook
+	// secret are configured (lib/billing-guard.ts).
+	const checkoutOpen = billingReadiness().open;
 	const proPriceId = getStripePriceIdForPaidPlan("pro");
 	const agencyPriceId = getStripePriceIdForPaidPlan("agency");
 
@@ -93,7 +120,8 @@ export default async function UpgradePage({
 					Plans & Pricing
 				</h1>
 				<p style={{ color: "var(--text-secondary)", margin: 0, fontSize: "15px" }}>
-					Choose the plan that fits your AEO workflow. Same 36 dimensions and 8 files on every plan. Pro is $29/mo. Agency is $99/mo.
+					Choose the plan that fits your AEO workflow. Same 36 dimensions and 8 files on every plan.
+					Pro is $29/mo. Agency is $99/mo.
 				</p>
 			</div>
 
@@ -109,6 +137,24 @@ export default async function UpgradePage({
 					}}
 				>
 					Payment received. Your plan will update as soon as Stripe confirms the subscription.
+				</p>
+			)}
+			{isPastDue && billedPaidSlug && (
+				<p
+					className="text-sm"
+					style={{
+						marginBottom: "20px",
+						padding: "12px 14px",
+						borderRadius: "8px",
+						background: "var(--warn-fog)",
+						color: "var(--warn)",
+					}}
+				>
+					Your last payment for {billedPaidSlug === "pro" ? PLANS.pro.name : PLANS.api.name} did not
+					go through.{" "}
+					{inGrace
+						? `You keep your plan until ${graceEndsLabel}. Use Manage billing to update your payment method.`
+						: "Your account is on Free quotas until the payment goes through. Use Manage billing to update your payment method."}
 				</p>
 			)}
 			{checkoutState === "canceled" && (
@@ -140,7 +186,7 @@ export default async function UpgradePage({
 					const isSelected = selectedPlan === tier.slug;
 					const priceConfigured =
 						tier.slug === "free" ||
-						(tier.slug === "pro" ? Boolean(proPriceId) : Boolean(agencyPriceId));
+						(checkoutOpen && (tier.slug === "pro" ? Boolean(proPriceId) : Boolean(agencyPriceId)));
 
 					return (
 						<div
@@ -244,7 +290,11 @@ export default async function UpgradePage({
 							</ul>
 
 							<div>
-								{isCurrent ? (
+								{tier.slug !== "free" && hasPortal && billedPaidSlug === tier.slug ? (
+									<ManageBillingButton label="Manage billing" />
+								) : tier.slug !== "free" && hasPortal ? (
+									<ManageBillingButton label={`Switch to ${tier.name}`} variant="primary" />
+								) : isCurrent ? (
 									<div
 										style={{
 											textAlign: "center",
@@ -287,7 +337,7 @@ export default async function UpgradePage({
 											color: "var(--text-secondary)",
 										}}
 									>
-										Checkout is not configured yet
+										Checkout is not open yet
 									</div>
 								)}
 							</div>

@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import Stripe from "stripe";
 import { afterEach, describe, expect, it } from "vitest";
 import { POST } from "./route";
 
@@ -31,5 +32,22 @@ describe("POST /api/webhooks/stripe", () => {
 		expect(res.status).toBe(400);
 		const json = (await res.json()) as { error: string };
 		expect(json.error).toMatch(/STRIPE_WEBHOOK_SECRET/);
+	});
+
+	it("refuses a correctly signed test-mode event (a test card cannot grant a plan)", async () => {
+		const secret = "whsec_synthetic_route_test";
+		process.env.STRIPE_WEBHOOK_SECRET = secret;
+		const payload = JSON.stringify({
+			id: "evt_synthetic",
+			object: "event",
+			livemode: false,
+			type: "checkout.session.completed",
+			data: { object: { id: "cs_synthetic", metadata: { userId: "user_x", plan: "pro" } } },
+		});
+		const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret });
+		const res = await post(payload, { "stripe-signature": signature });
+		expect(res.status).toBe(400);
+		const json = (await res.json()) as { error: string };
+		expect(json.error).toMatch(/Test-mode event refused/);
 	});
 });
