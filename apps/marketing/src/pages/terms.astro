@@ -1,8 +1,9 @@
 ---
 import Legal from "../layouts/Legal.astro";
-import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
-// DRAFT for Vin's review: entity, governing law and liability wording need approval
-// before this page merges.
+import { CONTACT_EMAIL, POSTAL_ADDRESS_TODO, SELLER_ENTITY, SELLER_POSTAL_ADDRESS } from "../lib/cta";
+import { AGENT_FIX_OFFER } from "../lib/offer";
+// DRAFT for Vin's review: entity name, postal address, governing law and liability
+// wording need approval before this page merges.
 ---
 
 <Legal
@@ -12,11 +13,11 @@ import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
 	coord="TOS"
 	label="terms of service"
 	heading="Terms of service."
-	lead="These terms cover the hosted dashboard at app.aeorank.dev and its paid plans. The open-source CLI, GitHub Action and plugins are covered by the MIT license, not by these terms."
-	updated="December 26, 2026"
+	lead="These terms cover the hosted dashboard at app.aeorank.dev, its paid plans, and the agent-run fix service. The open-source CLI, GitHub Action and plugins are covered by the MIT license, not by these terms."
+	updated="December 27, 2026"
 >
 	<h2>Who you are buying from</h2>
-	<p>The hosted AEOrank service and its paid plans are sold by <strong>{SELLER_ENTITY}</strong> ("we"). Contact: <a href={`mailto:${CONTACT_EMAIL}`} class="ilink">{CONTACT_EMAIL}</a>.</p>
+	<p>The hosted AEOrank service, its paid plans and the agent-run fix service are sold by <strong>{SELLER_ENTITY}</strong> ("we"). Contact: <a href={`mailto:${CONTACT_EMAIL}`} class="ilink">{CONTACT_EMAIL}</a>. Postal address: {SELLER_POSTAL_ADDRESS ?? POSTAL_ADDRESS_TODO}.</p>
 
 	<h2>The service</h2>
 	<p>AEOrank scans public web pages you submit and reports a technical-readiness score across 36 dimensions, with 8 generated files. The score measures crawler access and extractability. It does not measure or guarantee whether any AI system cites, ranks or mentions your site.</p>
@@ -36,6 +37,15 @@ import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
 	</ul>
 	<p>Paid plans renew monthly until canceled and are charged in advance through Stripe. Prices exclude any taxes that apply. We may change prices with at least 30 days' notice by email; the change applies from your next renewal after the notice.</p>
 	<p>If a renewal payment fails, you keep your paid plan for 7 days while you update your payment method under <strong>Manage billing</strong>. After that, your account falls back to Free quotas until payment succeeds.</p>
+
+	<h2>Agent-run fixes</h2>
+	<p>The agent-run fix service costs <strong>{AGENT_FIX_OFFER.label}</strong> (USD) per site. {AGENT_FIX_OFFER.billing}</p>
+	<ul>
+		<li>Software agents scan your public site and draft fix pull requests for the repository you name. A person at {SELLER_ENTITY} reviews each pull request before it opens.</li>
+		<li>Nothing changes on your site until you merge a pull request. You decide what to merge, and you are responsible for what you deploy.</li>
+		<li>You give us access to that one repository only, and you can revoke it at any time. We use it only to open and update fix pull requests.</li>
+		<li>We report the AEOrank score before and after each fix. We do not promise a particular score, traffic, or that any AI system will cite or rank your site.</li>
+	</ul>
 
 	<h2>Canceling</h2>
 	<p>Cancel any time from <strong>Manage billing</strong> on the Plans page in the dashboard. Your plan stays active until the end of the period you paid for, and you are not charged again. Refunds are covered by the <a href="/refund" class="ilink">refund policy</a>.</p>

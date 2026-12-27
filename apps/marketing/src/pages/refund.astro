@@ -1,18 +1,19 @@
 ---
 import Legal from "../layouts/Legal.astro";
-import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
+import { CONTACT_EMAIL, POSTAL_ADDRESS_TODO, SELLER_ENTITY, SELLER_POSTAL_ADDRESS } from "../lib/cta";
+import { AGENT_FIX_OFFER } from "../lib/offer";
 // DRAFT for Vin's review before this page merges.
 ---
 
 <Legal
 	title="Refund Policy — AEOrank"
-	description="How canceling and refunds work for AEOrank Pro and Agency."
+	description="How canceling and refunds work for AEOrank Pro, Agency and agent-run fixes."
 	route="/ inspector / refund"
 	coord="REF"
 	label="refund policy"
 	heading="Refunds, plainly."
-	lead="Monthly plans, cancel any time, and a 14-day refund on your first payment if the hosted service does not work for your site."
-	updated="December 26, 2026"
+	lead="Cancel any time, and a 14-day refund on your first payment if AEOrank does not work for your site."
+	updated="December 27, 2026"
 >
 	<h2>Cancel any time</h2>
 	<p>Cancel from <strong>Manage billing</strong> on the Plans page in the dashboard. You keep your plan until the end of the month you paid for and are not charged again.</p>
@@ -26,7 +27,10 @@ import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
 	<h2>Plan changes</h2>
 	<p>Switching between Pro and Agency in <strong>Manage billing</strong> is prorated by Stripe: you pay or are credited the difference for the rest of the month.</p>
 
+	<h2>Agent-run fixes ({AGENT_FIX_OFFER.label})</h2>
+	<p>{AGENT_FIX_OFFER.refund}</p>
+
 	<h2>How to ask</h2>
 	<p>Email <a href={`mailto:${CONTACT_EMAIL}?subject=Refund%20request`} class="ilink">{CONTACT_EMAIL}</a> from your account email. Refunds go back to the original payment method through Stripe, usually within 5 to 10 business days.</p>
-	<p>Seller: <strong>{SELLER_ENTITY}</strong>.</p>
+	<p>Seller: <strong>{SELLER_ENTITY}</strong>. Postal address: {SELLER_POSTAL_ADDRESS ?? POSTAL_ADDRESS_TODO}.</p>
 </Legal>

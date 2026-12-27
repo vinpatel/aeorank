@@ -242,7 +242,7 @@ pnpm test    # core + CLI + plugins
 
 ## Share
 
-If AEOrank saved you a closed monitoring subscription, the best thank-you is a star plus sending it to one person who also needs a fix/CLI/CI tool.
+If AEOrank saved you a closed monitoring subscription, please star the repo and send it to one person who also needs a fix/CLI/CI tool.
 
 [![Tweet](https://img.shields.io/badge/Share-on%20X-000000?style=flat-square&logo=x&logoColor=white)](https://twitter.com/intent/tweet?text=Others%20monitor.%20AEOrank%20fixes.%20MIT%20CLI%2FCI%3A%2036%20dimensions%2C%208%20fix%20files.%20No%20citation%20promises.%20npx%20aeorank-cli%20scan%20https%3A%2F%2Fyour-site.com&url=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank)
 [![Share on Hacker News](https://img.shields.io/badge/Share-on%20Hacker%20News-FF6600?style=flat-square&logo=ycombinator&logoColor=white)](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fvinpatel%2Faeorank&t=AEOrank%20%E2%80%94%20MIT%20CLI%2FCI%20for%20AI%20visibility%20%2836%20dimensions%2C%208%20fix%20files%29)

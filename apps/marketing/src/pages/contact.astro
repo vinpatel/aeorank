@@ -1,6 +1,6 @@
 ---
 import Legal from "../layouts/Legal.astro";
-import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
+import { CONTACT_EMAIL, POSTAL_ADDRESS_TODO, SELLER_ENTITY, SELLER_POSTAL_ADDRESS } from "../lib/cta";
 ---
 
 <Legal
@@ -22,5 +22,5 @@ import { CONTACT_EMAIL, SELLER_ENTITY } from "../lib/cta";
 	<p>Report vulnerabilities privately through <a href="https://github.com/vinpatel/aeorank/security" class="ilink">GitHub security advisories</a>.</p>
 
 	<h2>Seller</h2>
-	<p>Hosted plans are sold by <strong>{SELLER_ENTITY}</strong>. See the <a href="/terms" class="ilink">terms</a>, <a href="/refund" class="ilink">refund policy</a> and <a href="/privacy" class="ilink">privacy policy</a>.</p>
+	<p>Hosted plans and agent-run fixes are sold by <strong>{SELLER_ENTITY}</strong>. Postal address: {SELLER_POSTAL_ADDRESS ?? POSTAL_ADDRESS_TODO}. See the <a href="/terms" class="ilink">terms</a>, <a href="/refund" class="ilink">refund policy</a> and <a href="/privacy" class="ilink">privacy policy</a>.</p>
 </Legal>
