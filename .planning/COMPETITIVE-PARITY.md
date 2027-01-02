@@ -200,3 +200,104 @@ rather than by cloning five competitors who are all guessing too.
 
 *Sources fetched live 2026-08-15: tryprofound.com + /pricing, scrunch.com, otterly.ai +
 /pricing, peec.ai + /pricing, athenahq.ai. Repo facts from `gh api` and working tree.*
+
+---
+
+# Refresh attempt — 2027-01-01 (BLOCKED — no new competitor data)
+
+This is the scheduled 60-day refresh of the 2026-08-15 analysis above (4.5 months stale
+at fire time, past the 60-day cadence). **It could not be completed.** Per this file's own
+ground rules, nothing below replaces or should be read as confirming the 2026-08-15 figures
+as current — they are simply the last verified data point, now 4.5 months old.
+
+## What happened
+
+This routine runs in an unattended cloud session. Its environment's network policy
+(`Default`, shared by every repo on the account) allows no outbound hosts, so direct
+fetches to all five competitor domains failed at DNS resolution:
+`tryprofound.com`, `scrunch.com`/`scrunchai.com`, `otterly.ai`, `peec.ai`, `athenahq.ai`.
+
+An attempt was made to create a scoped environment (exactly these five hosts, for this
+repo only) and move this session onto it. That request requires a person to approve it,
+and none is present during an unattended scheduled run, so it was refused automatically —
+not because access was denied, but because no one was there to say yes. **A person can
+unblock future unattended refreshes** by either (a) opening this routine's session once
+and approving the environment-creation prompt when it appears, or (b) adding those five
+hostnames to the account's Default environment (or a dedicated `aeorank` environment) in
+Settings ahead of time. Until one of those happens, this routine will keep failing to
+fetch live data on each scheduled fire.
+
+Per standing instruction, no competitor figures below were filled in from memory or from
+the 2026-08-15 baseline as if they were freshly confirmed.
+
+## Secondary-source signal (unconfirmed — flag only, not a finding)
+
+A web search (not a direct page fetch) turned up third-party pricing trackers
+(pricingsaas.com, a November 2026 "self-serve plans removed" activity log entry, and a
+secondhand blog post) reporting, with some disagreement between sources, that **Profound
+may have retired its self-serve Starter ($99) and Growth ($399) tiers around September
+2026, moving to enterprise/contact-sales-only pricing.** No source here is the live
+tryprofound.com/pricing page itself, the reports disagree on timing and on whether a free
+trial still exists, and none of this was verified against the primary source. Treat this
+as a prompt to prioritize Profound's pricing page at the next refresh, not as a confirmed
+change — if true, it would invalidate both the 2026-08-15 "$99 Starter" parity-matrix entry
+and any marketing copy that assumes Profound has a self-serve entry tier at all.
+
+## Claim audit (does not require live competitor data — repo-only check)
+
+`apps/marketing/`, `README.md`, and `MESSAGING.md` were grepped for hardcoded competitor
+prices and "Nx cheaper" / "only tool that" style claims. (`LAUNCH.md` does not exist in
+this repo; no file by that name was found anywhere in the tree.)
+
+**Good news on the two previously-known failure cases:** the "$89–$295/mo vs our $29"
+framing and the "7–14× cheaper than Profound" line are both gone from live copy. In fact
+`MESSAGING.md:52` already lists `7–14×, $299` under a "Cut — false or unsourced" table,
+dated 2026-09-17 — someone already caught and removed this between the August baseline and
+now. Good discipline; no action needed there.
+
+**One live claim is still mathematically inconsistent with our own last-verified data,**
+independent of anything new this cycle:
+
+- **Claim:** "Cheaper than typical monitoring SaaS ($89–$499/mo)" / "closed monitoring
+  dashboards typically run $89–$499/mo" / "Typically $89–$499/mo"
+  — `apps/marketing/src/components/Pricing.astro:33`, `:82`;
+  `apps/marketing/src/components/Compare.astro:45`;
+  `apps/marketing/src/components/Footer.astro:26`;
+  `apps/marketing/src/components/FAQ.astro:17`, `:25`;
+  `apps/marketing/astro.config.mjs:46`; `README.md:50`, `:54`.
+  **Why it's wrong:** the $89 floor contradicts the category's own 2026-08-15
+  baseline in this same file — AthenaHQ's Free tier ($0/mo) and Otterly's $29/mo Lite tier
+  are both below it, and both were already confirmed live as of August. This isn't a new
+  break caused by this cycle's (blocked) refresh; it was already inconsistent with data we
+  already had.
+  **Suggested rewrite (pending live reverification):** drop the hard floor — e.g. "closed
+  monitoring dashboards range from free/entry tiers up to $499/mo at the top" or "AEOrank
+  Pro is $29/mo flat; competitor monitoring plans range $0–$499/mo depending on tier." Do
+  not publish a specific new floor/ceiling until the next refresh actually reaches the five
+  pricing pages live — the Profound signal above means even the $499 ceiling should be
+  re-checked, not just the floor.
+
+No other hardcoded competitor price, percentage, or "only tool that" claim was found in
+`apps/marketing/`, `README.md`, or `MESSAGING.md` beyond the one above.
+
+## Moat encroachment
+
+No new data this cycle — cannot confirm or refute movement since 2026-08-15. The two
+items already flagged as in-progress encroachment as of the August baseline remain the
+two to prioritize re-checking first: **Scrunch's AXP** (AI-optimized page variants served
+to crawlers — directly inside AEOrank's generation territory) and **Otterly's GEO URL
+audits plus its MCP server** (deterministic on-page audit and developer surface, both
+previously unique to AEOrank). Until the next successful live refresh, do not treat the
+"unique" / "we are the only one" framing for file generation, deterministic audits, CI
+integration, framework plugins, CLI, or MIT/self-hostable status (the parity-matrix row
+in §2 above) as re-confirmed — it is last-verified-August data only, and two of those rows
+were already shown moving at the time.
+
+## Next steps
+
+1. A person needs to approve network access for this routine once (see "What happened"
+   above) before the next scheduled fire can gather live data.
+2. Next refresh should prioritize Profound's pricing page first, given the unconfirmed
+   signal that its self-serve tiers may be gone.
+3. Fix the `$89–$499/mo` floor claim (file:line list above) once live prices are
+   reconfirmed — do not ship a new number without the live fetch.
