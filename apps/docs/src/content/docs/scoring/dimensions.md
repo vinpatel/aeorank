@@ -1,13 +1,13 @@
 ---
-title: 36 dimensions
-description: The 36 dimensions aeorank-cli scores, grouped into 5 pillars with percentage weights.
+title: 37 dimensions
+description: The 37 dimensions aeorank-cli scores, grouped into 5 pillars with percentage weights.
 ---
 
-`npx aeorank-cli scan` scores **36 dimensions** in **5 pillars**. Each dimension is scored 0–10 and carries a percentage weight (`weightPct`). The 36 weights sum to 100. Full descriptions are in the [dimension catalog](/scoring/dimensions-catalog/).
+`npx aeorank-cli scan` scores **37 dimensions** in **5 pillars**. Each dimension is scored 0–10 and carries a percentage weight (`weightPct`). The 37 weights sum to 100. Full descriptions are in the [dimension catalog](/scoring/dimensions-catalog/).
 
 This is technical readiness (crawler access + extractability), **not** a citation rank.
 
-JSON output has a `dimensions` array (36 entries) and a `dimensionCount` field. Each entry has `id`, `name`, `score`, `maxScore`, `weightPct`, `status`, `hint`. Use `--pillar <id>` to show one pillar.
+JSON output has a `dimensions` array (37 entries) and a `dimensionCount` field. Each entry has `id`, `name`, `score`, `maxScore`, `weightPct`, `status`, `hint`. Use `--pillar <id>` to show one pillar.
 
 ## Pillars
 
@@ -15,7 +15,7 @@ JSON output has a `dimensions` array (36 entries) and a `dimensionCount` field. 
 |--------|---------------|-----------:|-------------:|
 | Answer Readiness | `answer-readiness` | 7 | 26% |
 | Content Structure | `content-structure` | 8 | 25% |
-| Trust & Authority | `trust-authority` | 3 | 12% |
+| Trust & Authority | `trust-authority` | 4 | 12% |
 | Technical Foundation | `technical-foundation` | 9 | 25% |
 | AI Discovery | `ai-discovery` | 9 | 12% |
 
@@ -50,9 +50,10 @@ JSON output has a `dimensions` array (36 entries) and a `dimensionCount` field. 
 
 | ID | Name | Weight |
 |----|------|-------:|
-| `eeat-signals` | E-E-A-T Signals | 6% |
+| `eeat-signals` | E-E-A-T Signals | 5% |
 | `internal-linking` | Internal Linking | 4% |
 | `citation-anchors` | Citation Anchors | 2% |
+| `humans-txt` | humans.txt Presence | 1% |
 
 ## Technical Foundation (25%)
 

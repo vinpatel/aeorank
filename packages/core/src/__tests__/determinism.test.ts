@@ -112,6 +112,10 @@ const defaultResponses: Record<string, Partial<FetchResult>> = {
 		html: "User-agent: *\nAllow: /\n# AI content licensing\nLicense: CC-BY-4.0",
 		status: 200,
 	},
+	"https://example.com/humans.txt": {
+		html: "/* TEAM */\nDeveloper: Jane Doe\nContact: jane@example.com\n\n/* SITE */\nStandards: HTML5, CSS3",
+		status: 200,
+	},
 	"https://example.com/sitemap.xml": { html: sitemapXml },
 	"https://example.com": { html: enhancedPageHtml },
 	"https://example.com/about": { html: enhancedPageHtml },
@@ -143,8 +147,8 @@ describe("determinism", () => {
 			status: d.status,
 		}));
 
-		// All 36 dimensions should be present (speakable-schema and author-schema merged)
-		expect(results[0].dimensions).toHaveLength(36);
+		// All 37 dimensions should be present (speakable-schema and author-schema merged, humans-txt added)
+		expect(results[0].dimensions).toHaveLength(37);
 
 		// All new dimensions should appear in results (minus absorbed ones)
 		const newDimIds = [

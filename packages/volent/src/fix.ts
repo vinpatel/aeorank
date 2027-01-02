@@ -51,6 +51,7 @@ export function llmsTxtScore(content: string): number {
 		platform: null,
 		responseTimeMs: 0,
 		aiTxt: null,
+		humansTxt: null,
 		sitemapLastmods: [],
 	};
 	const dim = calculateAeoScore([], meta).dimensions.find((d) => d.id === "llms-txt");

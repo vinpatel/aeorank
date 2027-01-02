@@ -77,6 +77,17 @@ export async function scanUrl(
 		// No ai.txt
 	}
 
+	// Step 3c: Check for humans.txt
+	let humansTxt: string | null = null;
+	try {
+		const humansTxtResult = await scanFetcher(`${origin}/humans.txt`);
+		if (humansTxtResult.status === 200 && humansTxtResult.html.trim().length > 0) {
+			humansTxt = humansTxtResult.html;
+		}
+	} catch {
+		// No humans.txt
+	}
+
 	// Step 4: Discover URLs (returns cached pages from BFS crawl)
 	// Cap maxPages based on time budget when crawl delay is active
 	let effectiveMaxPages = mergedConfig.maxPages;
@@ -148,6 +159,7 @@ export async function scanUrl(
 		platform,
 		responseTimeMs: totalResponseTime,
 		aiTxt,
+		humansTxt,
 		sitemapLastmods,
 	};
 

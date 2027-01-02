@@ -7,7 +7,7 @@ export interface PillarGroup {
 }
 
 /**
- * All 36 AEO scoring dimensions with percentage-based weights.
+ * All 37 AEO scoring dimensions with percentage-based weights.
  * Weights sum to exactly 100.
  * speakable-schema absorbed into faq-speakable (+1%).
  * author-schema absorbed into eeat-signals (+2%).
@@ -20,7 +20,7 @@ export const DIMENSION_DEFS: DimensionDef[] = [
 	{ id: "ai-crawler-access", name: "AI Crawler Access", weightPct: 3, maxScore: 10 },
 	{ id: "answer-first", name: "Answer-First Formatting", weightPct: 4, maxScore: 10 },
 	{ id: "faq-speakable", name: "FAQ & Speakable", weightPct: 5, maxScore: 10 },
-	{ id: "eeat-signals", name: "E-E-A-T Signals", weightPct: 6, maxScore: 10 },
+	{ id: "eeat-signals", name: "E-E-A-T Signals", weightPct: 5, maxScore: 10 },
 	{ id: "meta-descriptions", name: "Meta Descriptions", weightPct: 2, maxScore: 10 },
 	{ id: "citation-anchors", name: "Citation Anchors", weightPct: 2, maxScore: 10 },
 	{ id: "sitemap", name: "Sitemap Presence", weightPct: 1, maxScore: 10 },
@@ -43,6 +43,7 @@ export const DIMENSION_DEFS: DimensionDef[] = [
 	{ id: "entity-disambiguation", name: "Entity Disambiguation", weightPct: 2, maxScore: 10 },
 	// Phase 10 — Trust & Authority (author-schema absorbed into eeat-signals)
 	{ id: "internal-linking", name: "Internal Linking", weightPct: 4, maxScore: 10 },
+	{ id: "humans-txt", name: "humans.txt Presence", weightPct: 1, maxScore: 10 },
 	// Phase 11 — Technical Foundation (speakable-schema absorbed into faq-speakable)
 	{ id: "semantic-html", name: "Semantic HTML", weightPct: 2, maxScore: 10 },
 	{ id: "extraction-friction", name: "Extraction Friction", weightPct: 2, maxScore: 10 },
@@ -95,7 +96,7 @@ export const PILLAR_GROUPS: PillarGroup[] = [
 	{
 		id: "trust-authority",
 		name: "Trust & Authority",
-		dimensionIds: ["eeat-signals", "citation-anchors", "internal-linking"],
+		dimensionIds: ["eeat-signals", "citation-anchors", "internal-linking", "humans-txt"],
 	},
 	{
 		id: "technical-foundation",

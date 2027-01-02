@@ -357,7 +357,7 @@ export function scoreEeatSignals(pages: ScannedPage[], _meta: ScanMeta): Dimensi
 		"eeat-signals",
 		"E-E-A-T Signals",
 		score,
-		6,
+		5,
 		score < 10
 			? "Add author names, publication dates, About page, and Person schema with credentials and sameAs links"
 			: "Strong E-E-A-T signals with Person schema and credentials",
@@ -1808,6 +1808,32 @@ export function scoreVisibleDates(pages: ScannedPage[], _meta: ScanMeta): Dimens
 	);
 }
 
+/** Dimension 37: humans.txt Presence (low weight) */
+export function scoreHumansTxt(_pages: ScannedPage[], meta: ScanMeta): DimensionScore {
+	const hint = "Add /humans.txt with team, contact, and site metadata to signal human authorship";
+	const raw = meta.humansTxt ?? null;
+	const trimmed = raw ? raw.trim() : "";
+
+	let score: number;
+	if (trimmed.length === 0) {
+		score = 0;
+	} else if (trimmed.length < 50) {
+		score = 5;
+	} else {
+		const hasSectionHeader = /\/\*\s*[A-Za-z]+\s*\*\//.test(trimmed);
+		const hasKeyValue = /^[A-Za-z0-9 _-]+:\s+\S+/m.test(trimmed);
+		score = hasSectionHeader || hasKeyValue ? 10 : 7;
+	}
+
+	return makeDimension(
+		"humans-txt",
+		"humans.txt Presence",
+		score,
+		1,
+		score < 10 ? hint : "Valid /humans.txt present with structured team and site metadata",
+	);
+}
+
 /** Registry mapping dimension IDs to scorer functions */
 export const DIMENSION_SCORERS: Record<string, DimensionScorer> = {
 	"llms-txt": scoreLlmsTxt,
@@ -1846,6 +1872,7 @@ export const DIMENSION_SCORERS: Record<string, DimensionScorer> = {
 	"canonical-urls": scoreCanonicalUrls,
 	"rss-feed": scoreRssFeed,
 	"visible-dates": scoreVisibleDates,
+	"humans-txt": scoreHumansTxt,
 };
 
 function makeDimension(

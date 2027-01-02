@@ -71,6 +71,8 @@ export interface ScanMeta {
 	responseTimeMs: number;
 	/** Contents of /ai.txt file (null if not found) */
 	aiTxt: string | null;
+	/** Contents of /humans.txt file (null if not found) */
+	humansTxt: string | null;
 	/** lastmod dates extracted from sitemap.xml entries (ISO strings) */
 	sitemapLastmods: string[];
 }

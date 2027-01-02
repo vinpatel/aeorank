@@ -39,6 +39,7 @@ function makeScanResult(overrides: Partial<ScanResult> = {}): ScanResult {
 			platform: null,
 			responseTimeMs: 200,
 			aiTxt: null,
+			humansTxt: null,
 			sitemapLastmods: [],
 		},
 		pageScores: [],

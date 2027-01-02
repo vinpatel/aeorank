@@ -169,6 +169,7 @@ const mockResult: ScanResult = {
 		platform: null,
 		responseTimeMs: 200,
 		aiTxt: null,
+		humansTxt: null,
 		sitemapLastmods: [],
 	},
 	pagesScanned: 5,

@@ -63,6 +63,7 @@ function fakeResult(url: string, score: number, llms: number, crawl = 10): ScanR
 			platform: null,
 			responseTimeMs: 0,
 			aiTxt: null,
+			humansTxt: null,
 			sitemapLastmods: [],
 		},
 		pagesScanned: 2,

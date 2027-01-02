@@ -28,6 +28,7 @@ const defaultResponses: Record<string, Partial<FetchResult>> = {
 	"https://example.com/robots.txt": { html: robotsTxtContent },
 	"https://example.com/llms.txt": { status: 404 },
 	"https://example.com/ai.txt": { status: 404 },
+	"https://example.com/humans.txt": { status: 404 },
 	"https://example.com/sitemap.xml": { html: sitemapXml },
 	"https://example.com": { html: sampleHtml },
 	"https://example.com/about": { html: sampleHtml },
@@ -53,14 +54,14 @@ describe("scan() full pipeline", () => {
 		expect(result.scannedAt).toBeTruthy();
 	});
 
-	it("produces exactly 36 dimensions", async () => {
+	it("produces exactly 37 dimensions", async () => {
 		const result = await scan(
 			"https://example.com",
 			{ maxPages: 3 },
 			createMockFetcher(defaultResponses),
 		);
 
-		expect(result.dimensions).toHaveLength(36);
+		expect(result.dimensions).toHaveLength(37);
 		for (const dim of result.dimensions) {
 			expect(dim.score).toBeGreaterThanOrEqual(0);
 			expect(dim.score).toBeLessThanOrEqual(dim.maxScore);
@@ -214,5 +215,26 @@ describe("scan() full pipeline", () => {
 		const sitemapFile = result.files.find((f) => f.name === "sitemap-ai.xml");
 		expect(sitemapFile).toBeDefined();
 		expect(sitemapFile?.content).toContain("https://example.com");
+	});
+
+	it("fetches /humans.txt and scores humans-txt dimension", async () => {
+		const responses = {
+			...defaultResponses,
+			"https://example.com/humans.txt": {
+				html: "/* TEAM */\nEngineer: Jane Doe\nContact: jane@example.com\n\n/* SITE */\nStandards: HTML5",
+				status: 200,
+			},
+		};
+		const result = await scan(
+			"https://example.com",
+			{ maxPages: 1 },
+			createMockFetcher(responses),
+		);
+
+		expect(result.meta.humansTxt).toContain("Jane Doe");
+		const humansDim = result.dimensions.find((d) => d.id === "humans-txt");
+		expect(humansDim).toBeDefined();
+		expect(humansDim?.score).toBe(10);
+		expect(humansDim?.status).toBe("pass");
 	});
 });
