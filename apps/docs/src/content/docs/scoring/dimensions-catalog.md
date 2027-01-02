@@ -1,9 +1,9 @@
 ---
 title: Dimension catalog
-description: All 36 dimensions aeorank-cli scores, with pillar, ID, weight and what each one checks.
+description: All 37 dimensions aeorank-cli scores, with pillar, ID, weight and what each one checks.
 ---
 
-`npx aeorank-cli scan` scores these 36 dimensions in 5 pillars. Each is scored 0–10 and weighted by percentage importance (`weightPct`; the weights sum to 100). For the formula, see [How Scores Work](/scoring/calculation/).
+`npx aeorank-cli scan` scores these 37 dimensions in 5 pillars. Each is scored 0–10 and weighted by percentage importance (`weightPct`; the weights sum to 100). For the formula, see [How Scores Work](/scoring/calculation/).
 
 Status per dimension comes from its score: **pass** at 7/10 or higher, **warn** from 4/10, **fail** below 4/10. The Pass / Warn / Fail lines below summarize what each status usually means; exact rules live in the scorer (`packages/core/src/scorer/dimensions.ts`).
 
@@ -171,11 +171,11 @@ Checks whether entities (people, products, organizations, places) are disambigua
 
 ## Trust & Authority (12%)
 
-These 3 criteria measure the trust signals that affect whether AI engines prefer to cite your content.
+These 4 criteria measure the trust signals that affect whether AI engines prefer to cite your content.
 
 ### E-E-A-T Signals
 
-**ID:** `eeat-signals` · **Weight:** 6% · **Max Score:** 10
+**ID:** `eeat-signals` · **Weight:** 5% · **Max Score:** 10
 
 Checks for Experience, Expertise, Authoritativeness, and Trustworthiness signals. Looks for author information, publication dates, citations, and about pages.
 
@@ -202,6 +202,16 @@ Checks for heading IDs and anchor links that enable AI engines to cite specific 
 **Pass:** Headings have stable IDs with anchor links
 **Warn:** Some headings have IDs
 **Fail:** No heading anchors detected
+
+### humans.txt Presence
+
+**ID:** `humans-txt` · **Weight:** 1% · **Max Score:** 10
+
+Checks for a `/humans.txt` file at the site root that credits the people behind the site (team, contact, stack). AEOrank does not generate `humans.txt`.
+
+**Pass:** `/humans.txt` with 50+ characters (structured `/* TEAM */` or `Key: Value` entries score 10)
+**Warn:** `/humans.txt` present but minimal (under 50 characters)
+**Fail:** No `/humans.txt` found or empty
 
 ---
 
@@ -415,9 +425,10 @@ Checks for visible publication and update dates displayed on the page (not just 
 | Content Structure | Tables & Lists | `tables-lists` | 2% | 10 |
 | Content Structure | Definition Patterns | `definition-patterns` | 2% | 10 |
 | Content Structure | Entity Disambiguation | `entity-disambiguation` | 2% | 10 |
-| Trust & Authority | E-E-A-T Signals | `eeat-signals` | 6% | 10 |
+| Trust & Authority | E-E-A-T Signals | `eeat-signals` | 5% | 10 |
 | Trust & Authority | Internal Linking | `internal-linking` | 4% | 10 |
 | Trust & Authority | Citation Anchors | `citation-anchors` | 2% | 10 |
+| Trust & Authority | humans.txt Presence | `humans-txt` | 1% | 10 |
 | Technical Foundation | llms.txt Presence | `llms-txt` | 5% | 10 |
 | Technical Foundation | FAQ & Speakable | `faq-speakable` | 5% | 10 |
 | Technical Foundation | Schema.org Markup | `schema-markup` | 4% | 10 |

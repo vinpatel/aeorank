@@ -17,6 +17,7 @@ import {
 	scoreExtractionFriction,
 	scoreFactDensity,
 	scoreFaqSpeakable,
+	scoreHumansTxt,
 	scoreImageContext,
 	scoreInternalLinking,
 	scoreLlmsTxt,
@@ -83,6 +84,7 @@ function makeMeta(overrides: Partial<ScanMeta> = {}): ScanMeta {
 		platform: null,
 		responseTimeMs: 100,
 		aiTxt: null,
+		humansTxt: null,
 		sitemapLastmods: [],
 		...overrides,
 	};
@@ -384,10 +386,10 @@ describe("scoreEeatSignals", () => {
 		expect(result.score).toBe(8);
 	});
 
-	it("has id 'eeat-signals' and weightPct 6", () => {
+	it("has id 'eeat-signals' and weightPct 5", () => {
 		const result = scoreEeatSignals([makePage()], makeMeta());
 		expect(result.id).toBe("eeat-signals");
-		expect(result.weightPct).toBe(6);
+		expect(result.weightPct).toBe(5);
 	});
 });
 
@@ -1629,5 +1631,41 @@ describe("scoreVisibleDates", () => {
 		];
 		const result = scoreVisibleDates(pages, makeMeta());
 		expect(result.score).toBe(10);
+	});
+});
+
+describe("scoreHumansTxt", () => {
+	it("returns score 0, id 'humans-txt', status 'fail' when humansTxt is null", () => {
+		const result = scoreHumansTxt([makePage()], makeMeta({ humansTxt: null }));
+		expect(result.id).toBe("humans-txt");
+		expect(result.score).toBe(0);
+		expect(result.weightPct).toBe(1);
+		expect(result.status).toBe("fail");
+	});
+
+	it("returns score 0 when humansTxt is whitespace only", () => {
+		const result = scoreHumansTxt([makePage()], makeMeta({ humansTxt: "   \n  " }));
+		expect(result.score).toBe(0);
+		expect(result.status).toBe("fail");
+	});
+
+	it("returns score 5 (warn) when humansTxt is minimal (< 50 chars)", () => {
+		const result = scoreHumansTxt([makePage()], makeMeta({ humansTxt: "Built by Jane Doe" }));
+		expect(result.score).toBe(5);
+		expect(result.status).toBe("warn");
+	});
+
+	it("returns score 7 (pass) when humansTxt is substantial (>= 50 chars) without structure", () => {
+		const humansTxt = "This site is maintained by a dedicated engineering team in San Francisco.";
+		const result = scoreHumansTxt([makePage()], makeMeta({ humansTxt }));
+		expect(result.score).toBe(7);
+		expect(result.status).toBe("pass");
+	});
+
+	it("returns score 10 (pass) when humansTxt is substantial and structured", () => {
+		const humansTxt = "/* TEAM */\nChef: Jane Doe\nContact: jane@example.com\n\n/* SITE */\nStandards: HTML5, CSS3";
+		const result = scoreHumansTxt([makePage()], makeMeta({ humansTxt }));
+		expect(result.score).toBe(10);
+		expect(result.status).toBe("pass");
 	});
 });

@@ -10,9 +10,9 @@ import { emptyCrawlerScanFields } from "../crawler-gate.js";
 import type { ScanResult } from "../types.js";
 
 describe("published counts", () => {
-	it("scores 36 dimensions — the registry is the source of truth", () => {
-		expect(DIMENSION_DEFS).toHaveLength(36);
-		expect(DIMENSION_COUNT).toBe(36);
+	it("scores 37 dimensions — the registry is the source of truth", () => {
+		expect(DIMENSION_DEFS).toHaveLength(37);
+		expect(DIMENSION_COUNT).toBe(37);
 		expect(DIMENSION_DEFS.reduce((s, d) => s + d.weightPct, 0)).toBe(100);
 	});
 
@@ -52,6 +52,7 @@ describe("published counts", () => {
 				platform: null,
 				responseTimeMs: 0,
 				aiTxt: null,
+				humansTxt: null,
 				sitemapLastmods: [],
 			},
 			pagesScanned: 0,

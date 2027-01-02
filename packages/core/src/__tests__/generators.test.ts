@@ -115,6 +115,7 @@ function makeMockResult(): ScanResult {
 		platform: null,
 		responseTimeMs: 500,
 		aiTxt: null,
+		humansTxt: null,
 		sitemapLastmods: [],
 	};
 

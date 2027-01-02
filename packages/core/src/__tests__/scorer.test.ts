@@ -92,6 +92,7 @@ function makePerfectMeta(): ScanMeta {
 		platform: null,
 		responseTimeMs: 100,
 		aiTxt: null,
+		humansTxt: null,
 		sitemapLastmods: [],
 	};
 }
@@ -105,6 +106,7 @@ function makeZeroMeta(): ScanMeta {
 		platform: null,
 		responseTimeMs: 100,
 		aiTxt: null,
+		humansTxt: null,
 		sitemapLastmods: [],
 	};
 }
@@ -137,7 +139,7 @@ describe("calculateAeoScore", () => {
 		];
 		const result = calculateAeoScore(pages, makePerfectMeta());
 		expect(result.score).toBeGreaterThanOrEqual(65);
-		expect(result.dimensions).toHaveLength(36);
+		expect(result.dimensions).toHaveLength(37);
 		expect(result.grade).toMatch(/^[A-F][+]?$/);
 	});
 
@@ -157,15 +159,16 @@ describe("calculateAeoScore", () => {
 		expect(result.grade).toBe("F");
 	});
 
-	it("returns exactly 36 dimensions", () => {
+	it("returns exactly 37 dimensions", () => {
 		const result = calculateAeoScore([makePage()], makePerfectMeta());
-		expect(result.dimensions).toHaveLength(36);
+		expect(result.dimensions).toHaveLength(37);
 
 		const ids = result.dimensions.map((d) => d.id);
 		expect(ids).toContain("llms-txt");
 		expect(ids).toContain("schema-markup");
 		expect(ids).toContain("content-structure");
 		expect(ids).toContain("citation-anchors");
+		expect(ids).toContain("humans-txt");
 		expect(ids).not.toContain("speakable-schema");
 		expect(ids).not.toContain("author-schema");
 	});
