@@ -159,10 +159,70 @@ async function assertResolvedPublic(hostname: string, allowPrivate: boolean): Pr
 	}
 }
 
-async function prepareUrl(rawUrl: string, allowPrivate: boolean): Promise<string> {
-	const safe = assertFetchableUrl(rawUrl, allowPrivate);
-	await assertResolvedPublic(new URL(safe).hostname, allowPrivate);
-	return safe;
+function isAllowedProtocol(protocol: string): protocol is "http:" | "https:" {
+	return protocol === "http:" || protocol === "https:";
+}
+
+/** True when the hostname is empty of userinfo tricks and not a blocked address. */
+function isSafeHostname(hostname: string, allowPrivate: boolean): boolean {
+	if (!hostname || hostname.includes("@") || hostname.includes("\\") || hostname.includes("/")) {
+		return false;
+	}
+	if (allowPrivate) return true;
+	return !isBlockedHost(hostname);
+}
+
+/**
+ * Build a fetch URL from parts that have already passed the protocol allowlist
+ * and the hostname guard. The returned string is not the caller's original URL.
+ */
+function buildValidatedUrl(
+	protocol: "http:" | "https:",
+	hostname: string,
+	port: string,
+	pathname: string,
+	search: string,
+): string {
+	const host = hostname.startsWith("[") || !hostname.includes(":") ? hostname : `[${hostname}]`;
+	const portSuffix = port ? `:${port}` : "";
+	const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
+	return `${protocol}//${host}${portSuffix}${path}${search}`;
+}
+
+/** Barrier checked immediately before fetch. True only for an http(s) URL with a safe host. */
+function isSafePublicUrl(url: string, allowPrivate: boolean): boolean {
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		return false;
+	}
+	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+	return isSafeHostname(parsed.hostname, allowPrivate);
+}
+
+/**
+ * Validate `rawUrl` and return a newly constructed http(s) URL.
+ * Null means the target is not safe to fetch.
+ */
+async function prepareUrl(rawUrl: string, allowPrivate: boolean): Promise<string | null> {
+	let parsed: URL;
+	try {
+		parsed = new URL(rawUrl);
+	} catch {
+		return null;
+	}
+	const protocol = parsed.protocol;
+	if (!isAllowedProtocol(protocol)) return null;
+	const hostname = parsed.hostname;
+	if (!isSafeHostname(hostname, allowPrivate)) return null;
+	try {
+		await assertResolvedPublic(hostname, allowPrivate);
+	} catch (error) {
+		if (error instanceof BlockedUrlError) return null;
+		throw error;
+	}
+	return buildValidatedUrl(protocol, hostname, parsed.port, parsed.pathname, parsed.search);
 }
 
 /**
@@ -233,36 +293,47 @@ export async function fetchWithin(
 	}
 }
 
+async function fetchIfSafe(
+	candidate: string,
+	allowPrivate: boolean,
+	init: { headers: Record<string, string>; signal: AbortSignal },
+): Promise<Response | "blocked"> {
+	if (!isSafePublicUrl(candidate, allowPrivate)) return "blocked";
+	const parsed = new URL(candidate);
+	if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "blocked";
+	const protocol = parsed.protocol === "https:" ? "https:" : "http:";
+	if (!isSafeHostname(parsed.hostname, allowPrivate)) return "blocked";
+	const safe = buildValidatedUrl(
+		protocol,
+		parsed.hostname,
+		parsed.port,
+		parsed.pathname,
+		parsed.search,
+	);
+	if (!isSafePublicUrl(safe, allowPrivate)) return "blocked";
+	return fetch(safe, { ...init, redirect: "manual" });
+}
+
 async function fetchChecked(
 	startUrl: string,
 	allowPrivate: boolean,
 	init: { headers: Record<string, string>; signal: AbortSignal },
 ): Promise<Response | "blocked"> {
-	let current: string;
-	try {
-		current = await prepareUrl(startUrl, allowPrivate);
-	} catch (error) {
-		if (error instanceof BlockedUrlError) return "blocked";
-		throw error;
-	}
-
-	// Caller-supplied public URLs are the scan target. prepareUrl already rejected
-	// non-http(s) schemes and private, loopback, link-local, and CGNAT addresses.
-	let response = await fetch(current, { ...init, redirect: "manual" }); // codeql[js/request-forgery]
+	const initial = await prepareUrl(startUrl, allowPrivate);
+	if (initial === null) return "blocked";
+	let current = initial;
+	let response = await fetchIfSafe(current, allowPrivate, init);
+	if (response === "blocked") return "blocked";
 	for (let followed = 0; followed < MAX_REDIRECTS; followed++) {
 		if (!REDIRECT_STATUSES.has(response.status)) return response;
 		const location = response.headers.get("location");
 		await response.body?.cancel().catch(() => {});
 		if (!location) return response;
-		let next: string;
-		try {
-			next = await prepareUrl(new URL(location, current).toString(), allowPrivate);
-		} catch (error) {
-			if (error instanceof BlockedUrlError) return "blocked";
-			throw error;
-		}
+		const next = await prepareUrl(new URL(location, current).toString(), allowPrivate);
+		if (next === null) return "blocked";
 		current = next;
-		response = await fetch(current, { ...init, redirect: "manual" }); // codeql[js/request-forgery]
+		response = await fetchIfSafe(current, allowPrivate, init);
+		if (response === "blocked") return "blocked";
 	}
 	if (REDIRECT_STATUSES.has(response.status)) {
 		await response.body?.cancel().catch(() => {});
